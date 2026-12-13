@@ -1,0 +1,72 @@
+# Journal de méthode
+
+## Décisions
+
+| Date | Décision | Pourquoi | Qui |
+|---|---|---|---|
+| 13/12/2026 | Produit : tableau de bord du temps de jeu pour les coachs des 4 équipes seniors masculines (S1 R2, S2 R3, S3 D1, S4 D3) | C'est un club amateur que je connais de l'intérieur. Les coachs suivent aujourd'hui le temps de jeu « de tête ». La circulation des joueurs entre 4 équipes rend les règles des brûlés difficiles à suivre. | Baptiste |
+| 13/12/2026 | Collecte 100 % automatique sur epreuves.fff.fr, sans fichier à télécharger | Exigence du commanditaire (moi, au nom des coachs) : aucune saisie ni manipulation de fichiers chaque semaine | Baptiste |
+| 13/12/2026 | Piloter un vrai Chrome **avec fenêtre** (Playwright) | Les requêtes directes (curl) et Chrome sans fenêtre reçoivent un 403 (protection anti-robots). Un navigateur visible se comporte comme un utilisateur qui consulte les pages. Contournement assumé et documenté dans la fiche produit. | Baptiste, proposé par l'IA |
+| 13/12/2026 | Parcourir le calendrier mois par mois en cliquant les flèches, et intercepter les réponses que la page reçoit | L'API de liste des matchs refuse les appels directs (en-tête dérivé d'un jeton). Je ne voulais pas reconstruire ce jeton, ce qui aurait été un vrai contournement de sécurité. | Baptiste |
+| 13/12/2026 | Lire la feuille de match dans le JSON embarqué dans la page (`ng-state`) | Une seule page par match, données structurées (composition, remplacements, cartons avec minute) : plus fiable que lire le texte affiché | IA, validé par Baptiste |
+| 13/12/2026 | Minimiser **dès la collecte** : seule la composition du club est gardée ; adversaires, arbitres, délégués et stade sont supprimés avant écriture sur disque | Minimisation RGPD : ce qui n'est pas collecté ne peut pas fuiter | Baptiste |
+| 13/12/2026 | Noms au format « Prénom N. », identifiant FFF remplacé par un SHA-256 salé (sel local hors dépôt) | Choix du commanditaire : jamais le nom complet. Le sel empêche de retrouver l'identifiant FFF à partir du pseudonyme. | Baptiste |
+| 13/12/2026 | Dépôt public et démo en ligne avec une **saison fictive** générée (graine 42), jamais avec les vraies données | Le cours interdit les données personnelles dans le dépôt et son historique. Une saison fictive rend aussi le projet relançable sans réseau et sans Chrome. | Baptiste |
+| 13/12/2026 | Injecter dans la saison fictive un défaut par contrôle qualité | Prouver que chaque contrôle détecte bien ce qu'il prétend détecter (test automatique : chaque défaut est trouvé exactement une fois) | IA, validé par Baptiste |
+| 13/12/2026 | 15 contrôles SQL couvrant les 5 dimensions, chacun avec une décision (corrigé, exclu ou signalé) | Méthode du cours : zéro ligne = succès, chaque défaut traité explicitement | Baptiste |
+| 13/12/2026 | Temps additionnel ignoré (« 90+3 » = 90) | La FFF ne publie pas la durée réelle des matchs. Compter le temps additionnel seulement pour les joueurs qui ont un événement après 90 créerait des écarts injustes. | Baptiste |
+| 13/12/2026 | Numéros seulement, aucun poste déduit | Choix du commanditaire : un numéro ne dit pas où joue un joueur, surtout en District | Baptiste |
+| 13/12/2026 | Alerte « brûlés » limitée aux joueurs qui ont déjà joué au niveau inférieur concerné | La première version listait 45 joueurs dans la démo, dont tous les titulaires de S1 : trop de bruit pour un coach. Après filtre : 11. | Baptiste, après revue de l'écran |
+| 13/12/2026 | Seuils réglementaires dans `config/club.toml`, présentés comme « indicatifs » | Les règlements de la Ligue et du District 2026-2027 peuvent différer de l'article 167 général. Le coach doit pouvoir ajuster sans toucher au code. | Baptiste |
+| 13/12/2026 | Mise à jour automatique le lundi 8 h 30 (launchd), plus une commande manuelle | Les matchs ont lieu le week-end. Le lundi matin, les feuilles sont en général validées. | Baptiste |
+| 13/12/2026 | Tableau de bord = **un seul fichier HTML** autonome (pas de serveur) | Les coachs l'ouvrent depuis un dossier partagé ou une pièce jointe, même hors ligne. Rien à héberger, donc rien à sécuriser côté serveur. | Baptiste |
+| 13/12/2026 | Couleurs du club (jaune et noir, étoile) et palette des 4 équipes vérifiée par un validateur de daltonisme | Identité du club, lisibilité pour tous (thèmes clair et sombre validés séparément) | IA, validé par Baptiste |
+| 13/12/2026 | Build backend passé de uv_build à hatchling ; environnement uv placé hors du projet | Mon dossier contient « : » (« 2026 : 2027 »), refusé par uv. Le changement de backend n'a pas suffi : la vraie solution est `UV_PROJECT_ENVIRONMENT`, documentée dans le README. | Baptiste |
+
+## Usage de l'IA (Claude, assistant de code)
+
+| Ce que j'ai demandé | Ce que j'ai gardé | Ce que j'ai rejeté ou corrigé, et pourquoi |
+|---|---|---|
+| Trouver comment récupérer automatiquement les feuilles de match | La lecture du JSON embarqué dans les pages de match, puis le parcours du calendrier par clics | **Rejeté :** imiter un navigateur avec curl et de faux en-têtes, ou utiliser un mode « furtif » (techniques d'évasion). **Rejeté :** reconstruire le jeton de l'API de liste (contournement d'une protection). **Rejeté :** l'API `api-dofa`, qui expose les coordonnées personnelles des dirigeants, hors finalité. |
+| Écrire le calcul des minutes | La file d'événements, la gestion des retours de joueurs, le carton blanc avec retour automatique et le journal des anomalies | J'ai ajouté les cas propres au District : remplacements libres avec retour, carton blanc de 10 minutes dans le District. J'ai fait écrire un test pour chaque cas limite. |
+| Proposer des contrôles qualité | Les 15 contrôles et le principe « un défaut injecté par contrôle » | J'ai fait corriger un générateur qui supprimait une feuille avant de l'utiliser (KeyError). Le défaut C2 retire un titulaire **non impliqué** dans un événement, pour ne pas déclencher K1 en même temps : chaque défaut ne touche que son contrôle. |
+| Proposer des fonctionnalités | Brûlés, règle du dernier match, cartons, charge et fiche match visuelle (choisis dans une liste) | **Rejeté :** déduire le poste à partir du numéro (faux en District). **Rejeté :** publier la démo avec les vraies données « puisqu'elles sont publiques » : publiques ne veut pas dire réutilisables. |
+| Concevoir le tableau de bord | Structure en onglets, matrice de rotation, frise de match | J'ai demandé de réduire le bruit des alertes (brûlés) et de replier les listes au-delà de 5. J'ai fait corriger des débordements visuels (frise, chiffres du bilan) après vérification à l'écran. |
+| Rédiger la documentation | Structure et premier jet | Relu et corrigé : claims vérifiés contre le code (clés de `meta`, définition du « % du temps possible »), ton et précision des limites réglementaires. |
+
+L'IA a été utile pour aller vite sur le code et pour proposer des contrôles. Les choix de périmètre, de données personnelles et de collecte sont les miens. Les affirmations de l'IA ont été vérifiées sur le site de la FFF, dans le code ou par les tests.
+
+## Données réelles : premier passage (13/12/2026)
+
+Première collecte complète : 86 matchs au calendrier des 4 équipes, dont 47 joués. 47 pages de match ont été lues en 252 secondes, sans aucune erreur, et 46 feuilles exploitables en sont sorties. Au total : 89 joueurs inscrits, 84 utilisés. **Premier résultat : 10 contrôles réussis sur 15.** Chaque défaut a été examiné, sur les numéros de maillot uniquement :
+
+| Contrôle | Constat | Origine | Décision |
+|---|---|---|---|
+| C1 (1) | Un match de S1 d'août sans composition publiée | feuille FFF incomplète | signalé : ses minutes manquent, à savoir |
+| C3 (3) | 3 matchs de S4 où les buts du club n'ont pas de buteur | saisie incomplète, fréquente en District | signalé |
+| C4 (6) | 6 **amicaux** d'août toujours « à venir » | la FFF ne saisit presque jamais le résultat des amicaux | **contrôle corrigé** : C4 ne porte plus que sur les matchs officiels. Un défaut qui revient chaque semaine sans action possible n'est que du bruit. Le défaut injecté de la démo devient un match de coupe. |
+| K1 (2) | S3 : un même joueur est remplacé deux fois ; S4 : carton blanc à une personne absente de la composition (probablement un dirigeant) | erreurs de saisie de la feuille | signalé ; les minutes sont calculées au mieux |
+| K2 (2 → 1) | S3 : 995 minutes au lieu de 990 (conséquence du double remplacement) ; S4 : 990 au lieu de 980 | 1 vrai défaut + **1 faux positif de mon contrôle**, qui retirait 10 minutes pour un carton blanc donné à quelqu'un qui n'était pas sur le terrain | **contrôle corrigé** : seules les exclusions de joueurs ayant participé au match réduisent le temps attendu |
+
+**Après correction : 11 contrôles réussis sur 15.** Les 4 défauts restants sont de vraies lacunes des feuilles de match, signalées aux coachs dans l'onglet *Qualité*.
+
+Autres constats :
+
+- aucun joueur n'est revenu en jeu après être sorti, aucune prolongation ;
+- types d'événements rencontrés : remplacement, but, carton jaune, rouge et blanc, ce qui confirme le choix de gérer le carton blanc ;
+- alertes au 13/12 :
+  - 12 joueurs proches du seuil des brûlés ;
+  - 3 équipes concernées par la règle du dernier match ;
+  - 20 joueurs à surveiller pour les cartons ;
+  - 1 joueur sous-utilisé.
+
+Vérification de confidentialité : **3 noms fictifs de la démo publique coïncidaient par hasard avec de vrais joueurs** (« Prénom N. » identiques), et 22 prénoms fictifs sur 79 existaient dans l'effectif. J'ai remplacé ces prénoms par des prénoms absents de l'effectif, en gardant la taille de la liste pour que la démo reste identique. Le script `scripts/verifier-confidentialite.py` est maintenant lancé avant chaque commit : il compare les vrais joueurs (données locales) aux fichiers publiables et échoue sur tout nom réel.
+
+Leçon : **les données réelles ont révélé un faux positif** que la saison fictive ne pouvait pas montrer, car je n'avais pas imaginé un carton blanc donné à un non-joueur. La démo prouve qu'un contrôle détecte ce qu'il doit détecter ; seule la confrontation au réel montre qu'il ne détecte *que* cela.
+
+## Ce que je referais autrement
+
+- **Demander l'accord du District dès le départ.** Il existe peut-être un export officiel, ce qui supprimerait le risque lié aux CGU et la fragilité de la collecte, qui dépend de la structure du site.
+- **Commencer par la saison fictive et les contrôles**, avant même la collecte. C'est ce qui a le plus sécurisé le projet : tests reproductibles, aucune donnée personnelle en jeu pendant le développement.
+- **Choisir un dossier de travail sans caractères spéciaux.** Le « : » de mon chemin m'a coûté du temps.
+- **Montrer plus tôt une maquette aux coachs.** Le filtre des brûlés n'a été ajusté qu'en voyant l'écran : un retour utilisateur plus tôt aurait évité des allers-retours.

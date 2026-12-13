@@ -1,0 +1,85 @@
+# Fiche produit · Temps de jeu FC STAPS
+
+| | |
+|---|---|
+| **Nom** | Temps de jeu FC STAPS |
+| **Utilisateur** | Les quatre coachs des équipes seniors masculines du FC STAPS (S1 Régional 2, S2 Régional 3, S3 Départemental 1, S4 Départemental 3) et le responsable sportif. |
+| **Décision aidée** | Composer le groupe du week-end, en sachant : qui a peu joué et doit retrouver du temps de jeu ; qui ne peut plus descendre en équipe inférieure (joueur « brûlé », règle du dernier match) ; qui risque une suspension ; qui enchaîne trop de matchs. |
+| **Responsable** | Baptiste Augros (seul sur le projet) |
+| **Version** | 1.0.0, saison 2026-2027 |
+
+## Promesse
+
+- **Contenu.** Pour chaque joueur et chaque équipe, sur la période et les compétitions choisies :
+  - minutes jouées, titularisations, entrées en jeu, banc non utilisé ;
+  - numéros portés, buts, cartons jaunes, rouges et blancs ;
+  - pour chaque match, la composition et une frise des événements.
+  
+  À cela s'ajoutent cinq familles d'alertes et l'état des 15 contrôles qualité.
+- **Fraîcheur.** Les données ont au plus 8 jours. La mise à jour est automatique chaque lundi à 8 h 30, le lendemain des matchs du week-end. Si la dernière collecte a plus de 8 jours, le contrôle F1 échoue et le bandeau du tableau de bord passe à l'orange.
+- **Périmètre.** Les 4 équipes seniors masculines du club, saison 2026-2027, pour tous les matchs publiés sur epreuves.fff.fr : championnat, coupes et amicaux. Par défaut, seuls les matchs officiels sont affichés.
+
+## Ce qui n'est pas garanti
+
+- **Temps additionnel.** Une minute « 90+3 » compte pour 90. Les minutes sont donc un plancher, à ± 5 minutes par match.
+- **Saisie de l'arbitre.** Le tableau ne vaut que ce que vaut la feuille de match informatisée. Une feuille tardive, incomplète ou erronée se répercute sur les chiffres. Les contrôles C1 à C4 et K1 à K4 la signalent sans la corriger.
+- **Règlements.** Les alertes réglementaires (brûlés, dernier match, suspensions) sont **indicatives**. Elles ne remplacent ni les règlements de la Ligue et du District ni les décisions de la commission de discipline : la sanction officielle peut différer du simple cumul de cartons.
+- **Postes.** Les postes ne sont pas fournis, car la feuille de match ne donne que les numéros.
+- **Autres équipes.** Les équipes de jeunes, féminines et de futsal ne sont pas couvertes.
+- **Disponibilité.** Rien n'est garanti si le site de la FFF change de structure ou bloque la collecte. La collecte échoue alors en erreur et une notification prévient l'utilisateur, plutôt que de produire des chiffres faux.
+
+## Sources
+
+| Source | Adresse | Licence | Date |
+|---|---|---|---|
+| Calendrier et résultats des 4 équipes (FFF, plateforme « Épreuves ») | `https://epreuves.fff.fr/competition/club/000000-fc-staps/equipe/{id}/resultat-calendrier` | Contenus FFF : réutilisation soumise à autorisation (conditions générales d'utilisation du site) | collecte hebdomadaire ; date exacte dans `data/raw/collecte.json` et en en-tête du tableau de bord |
+| Feuilles de match (compositions, remplacements, buts, cartons) | `https://epreuves.fff.fr/competition/match/{maNo}-…` (données embarquées dans la page) | idem | idem ; chaque feuille garde son adresse et sa date de collecte |
+| Règlements généraux FFF, art. 167 (participation en équipe inférieure) | `https://www.fff.fr` (Règlements généraux) | document public | édition 2026-2027, à vérifier |
+| Logo et couleurs du club (jaune et noir, étoile) | page publique du club | usage interne | consulté le 13/12/2026 |
+
+**Note sur la collecte.** Les conditions d'utilisation du site de la FFF n'autorisent pas l'extraction automatisée ni la réutilisation de ses contenus sans accord écrit. Le site bloque les requêtes directes (réponse 403) et les navigateurs sans fenêtre. Le produit pilote donc un vrai navigateur Chrome, avec fenêtre, comme le ferait un utilisateur qui consulte les pages. C'est un **contournement assumé**, décidé avec le commanditaire pour éviter toute saisie manuelle (voir le [journal](journal-methode.md)). Les précautions prises :
+
+- les seules équipes du club, avec une pause de 2,5 s entre deux pages ;
+- aucune technique de masquage (pas d'usurpation d'en-têtes ni de mode « furtif ») ;
+- aucune API privée appelée directement ;
+- aucune republication des données réelles : la démonstration publique utilise une saison fictive.
+
+Pour un usage durable au-delà du cours, il faudrait demander l'accord du District ou de la FFF.
+
+## Données personnelles (RGPD)
+
+Les feuilles de match contiennent des données personnelles (prénom, nom, numéro de licence implicite) : le RGPD s'applique. **Pseudonymiser n'est pas anonymiser** : la version coachs reste un traitement de données personnelles.
+
+| Question | Réponse |
+|---|---|
+| **Finalité** | Aider les coachs du club à gérer le temps de jeu et les contraintes réglementaires de leurs propres joueurs. Aucune autre finalité : pas d'évaluation individuelle ni de diffusion publique. |
+| **Base légale** | Intérêt légitime du club (organisation sportive de ses équipes), sur des données déjà publiées par la FFF pour ces mêmes rencontres. Les joueurs seront informés en début de saison et pourront s'opposer au traitement. |
+| **Minimisation** | Pour les joueurs du club : prénom et initiale du nom (« Prénom N. »), jamais le nom complet. L'identifiant FFF est remplacé par un pseudonyme (`J` + 10 caractères d'un SHA-256 salé, avec un sel secret local). Ni date de naissance, ni licence, ni coordonnées. L'identité des joueurs adverses, les officiels, les dirigeants et le stade sont supprimés **dès la collecte** et ne sont jamais écrits sur le disque. |
+| **Accès** | Le responsable du projet et les 4 coachs, via le fichier `dashboard-coachs.html` copié dans un dossier partagé privé. Le dépôt GitHub public ne contient que du code et une saison fictive. |
+| **Durée** | La saison en cours. En juillet, le dossier `data/` de la saison précédente est supprimé, sel compris. Sans le sel, les pseudonymes ne peuvent plus être reliés aux joueurs. |
+| **Hébergement** | Sur l'ordinateur du responsable (dossiers `data/` et `output/`, exclus de git par `.gitignore`), puis dans le dossier partagé choisi par le club. Aucun service tiers, aucun serveur. |
+
+Garde-fous techniques :
+
+- le contrôle de non-régression `test_minimisation_supprime_adversaires_arbitres_et_stade` ;
+- les dossiers `data/` et `output/` dans `.gitignore` ;
+- une vérification avant chaque commit qu'aucun nom réel n'apparaît dans les fichiers suivis (voir le journal).
+
+## Risque qualité principal
+
+**Une feuille de match incomplète ou incohérente produit des minutes fausses sans que personne ne s'en aperçoive.** Cela arrive par exemple quand l'arbitre oublie de saisir un remplacement, ou qu'un joueur sort sans être entré en jeu.
+
+Parade :
+
+- le calcul des minutes journalise chaque situation impossible ;
+- le contrôle K2 vérifie, pour chaque match, que la somme des minutes de l'équipe vaut 11 × la durée du match, moins les exclusions ;
+- les contrôles C1 à C3 signalent les feuilles manquantes ou incomplètes ;
+- le match concerné est marqué dans l'onglet *Qualité* pour que le coach corrige mentalement.
+
+Risque secondaire : un changement du site de la FFF qui casse la collecte. Parade : collecte en erreur explicite, notification, et contrôle de fraîcheur F1.
+
+## Trois premières tâches
+
+1. Calculer les minutes jouées de façon fiable à partir des événements d'une feuille (remplacements, retours, cartons rouges et blancs), avec des tests sur les cas limites.
+2. Collecter automatiquement calendrier et feuilles des 4 équipes, minimiser les données à la source, et poser les contrôles qualité SQL avec une saison fictive qui injecte un défaut par contrôle.
+3. Construire le tableau de bord pour les coachs (accueil avec alertes, joueurs, rotation, brûlés, matchs, qualité) et planifier la mise à jour du lundi.
