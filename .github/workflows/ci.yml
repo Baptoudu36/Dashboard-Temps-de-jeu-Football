@@ -1,0 +1,39 @@
+# Intégration continue : à chaque push et pull request, sur Linux, Windows et macOS,
+# on installe exactement les versions du uv.lock, on vérifie le style, on lance les tests
+# puis la démonstration en mode strict (la saison fictive propre doit passer 15/15).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+      - name: Installer l'environnement verrouillé
+        run: uv sync --locked
+      - name: Style (ruff)
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Tests (pytest)
+        run: uv run pytest
+      - name: Démonstration propre en mode strict (15/15 attendu)
+        run: uv run tempsdejeu demo --sans-defauts --strict --quiet
+      - name: Démonstration avec défauts injectés (rapport visible dans le journal)
+        run: uv run tempsdejeu demo
