@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.venv
+.pytest_cache/
+.ruff_cache/
+
+# Données réelles : noms de joueurs (données personnelles) -> jamais versionnées
+data/
+# Sorties régénérées à chaque exécution
+output/
+# Réglages propres à une machine (dossier de partage, etc.)
+config/local.toml
+# Secrets éventuels
+.env
+*.secret
+
+# macOS
+.DS_Store

@@ -1,0 +1,68 @@
+# Configuration du produit « Temps de jeu FC STAPS ».
+# Tout ce qui est propre au club, à la saison ou au règlement est ici, pas dans le code.
+
+[club]
+nom = "FC STAPS"
+nom_complet = "Football Club STAPS"
+cl_no = "0000"                 # identifiant interne FFF du club
+affiliation = "000000"         # numéro d'affiliation FFF
+slug = "000000-fc-staps"
+saison = "2026-2027"
+debut_saison = "2026-07-01"
+fin_saison = "2027-06-30"
+
+# Les 4 équipes seniors masculines. niveau 1 = équipe la plus haute (sert aux « joueurs brûlés »).
+[[equipes]]
+code = "S1"
+id = "2026_0000_SEM_1"
+nom = "Seniors 1"
+niveau = 1
+championnat = "Régional 2"
+couleur = "#d28e05"
+
+[[equipes]]
+code = "S2"
+id = "2026_0000_SEM_2"
+nom = "Seniors 2"
+niveau = 2
+championnat = "Régional 3"
+couleur = "#338ced"
+
+[[equipes]]
+code = "S3"
+id = "2026_0000_SEM_4"
+nom = "Seniors 3"
+niveau = 3
+championnat = "Départemental 1"
+couleur = "#e76624"
+
+[[equipes]]
+code = "S4"
+id = "2026_0000_SEM_5"
+nom = "Seniors 4"
+niveau = 4
+championnat = "Départemental 3"
+couleur = "#00a888"
+
+# Règles de calcul et d'alerte. Les seuils réglementaires sont INDICATIFS :
+# ils reprennent le principe de l'article 167 des Règlements généraux FFF et le barème
+# disciplinaire usuel, à valider avec les règlements 2026-2027 du District et de la Ligue.
+[regles]
+duree_match = 90                    # minutes, football à 11 seniors
+duree_prolongation = 30             # ajoutée si la feuille indique une prolongation
+carton_blanc_minutes = 10           # exclusion temporaire (appliquée en seniors dans le District)
+brule_seuil_matchs = 10             # « plus de 10 rencontres » de championnat en équipe supérieure
+brule_alerte_a_partir_de = 7        # alerte orange à partir de ce nombre
+brule_regle_dernier_match = true    # entré en jeu lors du dernier match de l'équipe supérieure
+avertissements_seuil = 3            # 3 avertissements...
+avertissements_fenetre_matchs = 10  # ... sur les 10 derniers matchs officiels du joueur
+charge_alerte_matchs_7j = 2         # 2 matchs ou plus en 7 jours
+charge_alerte_minutes_7j = 150      # et au moins 150 minutes
+sous_utilise_feuilles_28j = 3       # au moins 3 feuilles de match sur 28 jours...
+sous_utilise_pct = 20               # ... pour moins de 20 % des minutes possibles
+fraicheur_max_jours = 8             # la dernière collecte doit dater de moins de 8 jours
+
+[collecte]
+site = "https://epreuves.fff.fr"
+navigateur = "chrome"   # Google Chrome installé ; sinon "chromium" (après `uv run playwright install chromium`)
+pause_secondes = 2.5    # pause entre deux pages, pour rester discret

@@ -1,0 +1,11 @@
+# Copier ce fichier en config/local.toml (non versionné) pour des réglages propres à votre ordinateur.
+
+[partage]
+# Dossier où copier le tableau de bord des coachs après chaque mise à jour
+# (par exemple un dossier iCloud Drive ou Google Drive partagé avec les coachs).
+# Laisser vide pour ne rien copier.
+dossier = ""
+
+[notification]
+# Afficher une notification macOS à la fin de la mise à jour.
+active = true

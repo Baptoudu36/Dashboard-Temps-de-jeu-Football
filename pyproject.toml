@@ -1,0 +1,39 @@
+[project]
+name = "tempsdejeu"
+version = "1.0.0"
+description = "Temps de jeu des équipes seniors du FC STAPS : collecte des feuilles de match FFF, contrôles qualité et tableau de bord pour les coachs."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Baptiste Augros" }]
+requires-python = ">=3.12"
+dependencies = [
+    "jinja2>=3.1",
+    "playwright>=1.49",
+]
+
+[project.scripts]
+tempsdejeu = "tempsdejeu.cli:main"
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tempsdejeu"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
