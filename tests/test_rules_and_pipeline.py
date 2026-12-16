@@ -260,3 +260,23 @@ def test_badge_demo_et_fraicheur_visibles_sur_telephone():
     css = (ROOT / "src" / "tempsdejeu" / "templates" / "_style.css").read_text(encoding="utf-8")
     petit = re.search(r"@media \(max-width:640px\)\{(.*?)\}\}", css)[1]
     assert ".right{display:none" not in petit.replace(" ", "")
+
+
+def test_calendrier_fictif_aller_retour(cfg):
+    from collections import Counter
+
+    from tempsdejeu.synthetic import generer_saison
+
+    calendrier, _ = generer_saison(cfg, defauts=False)
+    for e in cfg.equipes:
+        rencontres = []
+        for m in sorted(calendrier, key=lambda m: m["date"]):
+            if m["slug"].endswith(e.code.lower()) and m["competition"]["type"] == "Championnat":
+                dom = m["recevant"]["equipeId"] == e.id
+                rencontres.append(((m["visiteur"] if dom else m["recevant"])["nomAbr"], dom))
+        assert len(rencontres) == 22
+        assert set(Counter(r for r in rencontres).values()) == {
+            1
+        }  # une fois à domicile, une fois dehors
+        assert set(Counter(a for a, _ in rencontres).values()) == {2}
+        assert all(rencontres[i][0] != rencontres[i - 1][0] for i in range(1, 22))

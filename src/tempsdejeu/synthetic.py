@@ -4,7 +4,8 @@ Sert à trois choses : la démonstration publique (aucune donnée personnelle), 
 projet par un tiers sans navigateur ni accès FFF, et les tests (défauts injectés connus).
 
 Tout est déterministe (graine 42) : deux exécutions produisent exactement les mêmes fichiers.
-Les noms sont inventés (prénom + initiale) et les adversaires sont des clubs imaginaires.
+Les noms sont inventés (prénom + initiale), le club (« FC STAPS ») et ses adversaires aussi :
+noms de lieux imaginaires, une poule de 12 par groupe, calendrier aller-retour de 22 journées.
 """
 
 from __future__ import annotations
@@ -104,24 +105,67 @@ PRENOMS = [
     "Yassine",
 ]
 INITIALES = "ABCDEFGHJKLMNPRSTV"
-ADVERSAIRES = (
-    "AS Brumeval",
-    "US Lunecombe",
-    "ES Ormevent",
-    "FC Sablerive",
-    "SC Clairgrès",
-    "AJ Roncefleur",
-    "CS Ventbrise",
-    "US Mirelande",
-    "AS Givrelune",
-    "FC Hautebrume",
-    "ES Pierrelune",
-    "Olympique Brisemer",
-    "SL Fougelune",
-    "FC Valsombre",
-    "AS Cendremont",
-    "US Ambrelac",
-)
+# Clubs adverses imaginaires (noms de lieux inventés). Une poule de 12 équipes par groupe :
+# le club et 11 adversaires, rencontrés une fois à l'aller et une fois au retour.
+POULES = {
+    "S1": (
+        "AS Brumeval",
+        "US Lunecombe",
+        "ES Ormevent",
+        "FC Sablerive",
+        "SC Clairgrès",
+        "AJ Roncefleur",
+        "CS Ventbrise",
+        "US Mirelande",
+        "AS Givrelune",
+        "FC Hautebrume",
+        "Olympique Brisemer",
+    ),
+    "S2": (
+        "ES Pierrelune",
+        "SL Fougelune",
+        "FC Valsombre",
+        "AS Cendremont",
+        "US Ambrelac",
+        "Stade Corbelune",
+        "AS Brumeval 2",
+        "US Thymerive",
+        "FC Opalmont",
+        "ES Saulebrume",
+        "US Lunecombe 2",
+    ),
+    "S3": (
+        "Entente Lichenval",
+        "AS Nacrelieu",
+        "FC Argilac",
+        "US Sorbelande",
+        "SC Cobaltrive",
+        "ES Ardoisemont",
+        "FC Sablerive 2",
+        "AS Tourbelune",
+        "US Jaspeval",
+        "CS Ombrelac",
+        "SL Fougelune 2",
+    ),
+    "S4": (
+        "AS Ondeval",
+        "FC Silexmont",
+        "US Mistralac",
+        "ES Bruinemont",
+        "AJ Roncefleur 3",
+        "SC Clairgrès 3",
+        "AS Givrelune 3",
+        "Stade Corbelune 2",
+        "FC Argilac 2",
+        "US Ambrelac 3",
+        "ES Ormevent 3",
+    ),
+}
+COUPES = {
+    "CF": ("Stade Cristalmer", "FC Quartzeville", "US Verveine", "AS Merlune", "ES Brumecourt"),
+    "CR": ("US Mirelande 2", "CS Ventbrise 2", "FC Hautebrume 2"),
+    "AM": ("Entente Grisaille", "FC Opalmont 2"),
+}
 
 
 @dataclass
@@ -196,14 +240,43 @@ def _programme() -> list[tuple[str, str, date, str]]:
     prog.append(("S1", "AM", date(2026, 8, 22), "18:00"))
     prog.append(("S2", "AM", date(2026, 8, 23), "16:00"))
     prog.append(("S1", "CF", date(2026, 8, 8), "17:00"))  # deviendra « à venir » (défaut C4)
-    # matchs à venir : 19/20 décembre puis de janvier à mai
-    futurs = [date(2026, 12, 19)] + [date(2027, 1, 9) + timedelta(weeks=w) for w in range(20)]
-    for sam in futurs:
-        dim = sam + timedelta(days=1)
-        prog.append(("S1", "S1", sam, "18:30"))
-        for code, heure in (("S2", "15:00"), ("S3", "15:00"), ("S4", "13:00")):
-            prog.append((code, code, dim, heure))
+    # matchs à venir : 19/20 décembre, puis un week-end sur deux de janvier à mai, jusqu'à
+    # compléter les 22 journées de championnat de chaque groupe (poule de 12, aller-retour)
+    futurs = [date(2026, 12, 19)] + [date(2027, 1, 9) + timedelta(weeks=2 * w) for w in range(10)]
+    deja = {c: sum(1 for p in prog if p[0] == c and p[1] == c) for c in POULES}
+    for code, heure, decalage in (
+        ("S1", "18:30", 0),
+        ("S2", "15:00", 1),
+        ("S3", "15:00", 1),
+        ("S4", "13:00", 1),
+    ):
+        for sam in futurs[: JOURNEES - deja[code]]:
+            prog.append((code, code, sam + timedelta(days=decalage), heure))
     return sorted(prog, key=lambda p: (p[2], p[3]))
+
+
+JOURNEES = 2 * len(POULES["S1"])  # 22 journées : chaque adversaire à l'aller et au retour
+
+
+def _adversaires(rng: random.Random, prog: list[tuple[str, str, date, str]]) -> list[tuple]:
+    """(adversaire, à domicile) de chaque match : calendrier aller-retour par groupe.
+
+    Aller : les 11 adversaires dans un ordre tiré au sort, domicile et extérieur en alternance.
+    Retour : le même ordre, lieux inversés. Coupes et amicaux : adversaires tirés au sort.
+    """
+    ordre = {code: rng.sample(noms, len(noms)) for code, noms in POULES.items()}
+    journee = dict.fromkeys(POULES, 0)
+    sorties = []
+    for code, comp, _, _ in prog:
+        if comp == code:
+            n = journee[code]
+            journee[code] += 1
+            aller = n < len(ordre[code])
+            k = n % len(ordre[code])
+            sorties.append((ordre[code][k], (k % 2 == 0) == aller))
+        else:
+            sorties.append((rng.choice(COUPES[comp]), rng.random() < 0.5))
+    return sorties
 
 
 def _choisir(
@@ -234,10 +307,10 @@ def _match(
     ma_no: int,
     pris: set[str],
     joue: bool,
+    adv: str,
+    domicile: bool,
 ) -> dict:
     eq = cfg.equipe_par_code(code)
-    domicile = rng.random() < 0.5
-    adv = rng.choice(ADVERSAIRES) + ("" if eq.niveau <= 2 else f" {rng.choice([2, 3])}")
     club = {
         "clNo": cfg.cl_no,
         "nomAbr": f"{cfg.club_nom.upper()} {eq.niveau}".replace(" 1", ""),
@@ -431,13 +504,18 @@ def generer_saison(cfg: Config, defauts: bool = True) -> tuple[list[dict], dict[
     calendrier: list[dict] = []
     details: dict[int, dict] = {}
     pris_par_jour: dict[date, set[str]] = {}
-    for i, (code, comp_code, jour, heure) in enumerate(_programme()):
+    programme = _programme()
+    for i, ((code, comp_code, jour, heure), (adv, domicile)) in enumerate(
+        zip(programme, _adversaires(rng, programme), strict=True)
+    ):
         joue = jour < ref
         ma_no = 70_000_000 + i
         # un joueur ne joue pas deux fois le même week-end
         we = jour - timedelta(days=(jour.weekday() - 5) % 7) if jour.weekday() >= 5 else jour
         pris = pris_par_jour.setdefault(we, set())
-        m = _match(rng, cfg, joueurs, code, comps[comp_code], jour, heure, ma_no, pris, joue)
+        m = _match(
+            rng, cfg, joueurs, code, comps[comp_code], jour, heure, ma_no, pris, joue, adv, domicile
+        )
         entree = {
             k: copy.deepcopy(v)
             for k, v in m.items()
