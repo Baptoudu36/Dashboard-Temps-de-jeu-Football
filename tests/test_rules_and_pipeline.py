@@ -252,3 +252,11 @@ def test_commandes_reelles_refusent_une_identite_incomplete(tmp_path):
         load_config(CONFIG_DIR / "club.toml", local, reel=True)
     with pytest.raises(IdentiteManquante):
         load_config(CONFIG_DIR / "club.toml", tmp_path / "absent.toml", reel=True)
+
+
+def test_badge_demo_et_fraicheur_visibles_sur_telephone():
+    from tempsdejeu.config import ROOT
+
+    css = (ROOT / "src" / "tempsdejeu" / "templates" / "_style.css").read_text(encoding="utf-8")
+    petit = re.search(r"@media \(max-width:640px\)\{(.*?)\}\}", css)[1]
+    assert ".right{display:none" not in petit.replace(" ", "")

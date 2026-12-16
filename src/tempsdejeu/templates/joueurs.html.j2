@@ -10,7 +10,7 @@
 <body>
 <header class="top"><div class="top-in">
   <div class="brand">
-    {% if logo %}<img class="logo" src="{{ logo }}" alt="Écusson {{ meta.club_complet }}">{% else %}<div class="logo logo-txt">EST</div>{% endif %}
+    {% if logo %}<img class="logo" src="{{ logo }}" alt="Écusson {{ meta.club_complet }}">{% else %}<div class="logo logo-txt">{{ meta.club.split() | map("first") | join | upper }}</div>{% endif %}
     <div>
       <h1>{{ meta.club }} · <b>Ma saison</b></h1>
       <div class="sub">Seniors · saison {{ meta.saison }}</div>

@@ -126,5 +126,5 @@ details.more summary{cursor:pointer;color:var(--jaune-ink);font-weight:600}
 
 #tip{position:fixed;pointer-events:none;background:var(--noir);color:#fff;padding:6px 9px;border-radius:6px;font-size:12px;z-index:60;opacity:0;max-width:260px}
 footer{color:var(--muted);font-size:12px;max-width:1180px;margin:0 auto;padding:0 20px 30px}
-@media (max-width:640px){.brand .right{display:none}.watch .row{grid-template-columns:1fr}.gantt{grid-template-columns:110px 1fr 38px}}
+@media (max-width:640px){.brand{flex-wrap:wrap}.brand .right{margin-left:0;width:100%;flex-wrap:wrap}.watch .row{grid-template-columns:1fr}.gantt{grid-template-columns:110px 1fr 38px}}
 @media print{header.top nav,.side,.veil{display:none}body{background:#fff}}
