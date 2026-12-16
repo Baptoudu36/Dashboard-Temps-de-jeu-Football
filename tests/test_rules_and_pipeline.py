@@ -27,7 +27,7 @@ def test_brules_respectent_le_seuil(con_propre, cfg):
     for a in joueurs_brules(con_propre, cfg, DATE_REFERENCE_DEMO):
         for d in a["details"]:
             assert d["matchs_sup"] >= cfg.regles.brule_alerte_a_partir_de
-            assert (d["statut"] == "brûlé") == (d["matchs_sup"] > cfg.regles.brule_seuil_matchs)
+            assert (d["statut"] == "bloqué") == (d["matchs_sup"] > cfg.regles.brule_seuil_matchs)
 
 
 def test_regle_dernier_match_demo(con_propre, cfg):
@@ -37,10 +37,61 @@ def test_regle_dernier_match_demo(con_propre, cfg):
 
 
 def test_cartons_statuts(con_propre, cfg):
-    for a in cartons(con_propre, cfg, DATE_REFERENCE_DEMO):
-        if a["statut"] == "suspension probable":
-            assert a["avertissements"] >= cfg.regles.avertissements_seuil
+    alertes = cartons(con_propre, cfg, DATE_REFERENCE_DEMO)
+    assert {a["statut"] for a in alertes} <= {"suspendu", "attention"}
+    for a in alertes:
+        if a["statut"] == "attention":
+            assert a["avertissements"] == cfg.regles.avertissements_seuil - 1
         assert a["fenetre"] <= cfg.regles.avertissements_fenetre_matchs
+
+
+def _base_cartons(tmp_path, suite):
+    """Base minimale : un joueur, des matchs de championnat avec ses cartons (cj, cr)."""
+    import sqlite3
+
+    from tempsdejeu.pipeline import SCHEMA
+
+    con = sqlite3.connect(tmp_path / "c.sqlite")
+    con.row_factory = sqlite3.Row
+    con.executescript(SCHEMA)
+    for i, (cj, cr) in enumerate(suite):
+        d = f"2026-10-{i + 1:02d}"
+        con.execute(
+            "INSERT INTO matchs (ma_no, date, heure, equipe, niveau, competition_type, joue, "
+            "duree, feuille) VALUES (?, ?, '15:00', 'S1', 1, 'Championnat', 1, 90, 1)",
+            (i, d),
+        )
+        con.execute(
+            "INSERT INTO participations VALUES (?, 'J1', 5, 'titulaire', 1, 90, NULL, NULL, "
+            "0, ?, ?, 0, '[]')",
+            (i, cj, cr),
+        )
+    return con
+
+
+def test_trois_avertissements_en_dix_matchs_suspendu(tmp_path, cfg):
+    con = _base_cartons(tmp_path, [(1, 0), (0, 0), (1, 0), (0, 0), (1, 0)])
+    (a,) = cartons(con, cfg, "2026-10-06")
+    assert a["statut"] == "suspendu" and "3 avertissements" in a["raison"]
+
+
+def test_suspension_purgee_apres_un_nouveau_match(tmp_path, cfg):
+    con = _base_cartons(tmp_path, [(1, 0), (1, 0), (1, 0), (0, 0)])
+    assert cartons(con, cfg, "2026-10-05") == []  # compteur remis à zéro, match rejoué
+
+
+def test_avertissements_hors_fenetre_ne_comptent_pas(tmp_path, cfg):
+    # 3 avertissements au total, mais le premier date de plus de 10 matchs : pas de suspension
+    suite = [(1, 0)] + [(0, 0)] * 8 + [(1, 0), (1, 0)]
+    con = _base_cartons(tmp_path, suite)
+    (a,) = cartons(con, cfg, "2026-10-12")
+    assert a["statut"] == "attention" and a["avertissements"] == 2
+
+
+def test_carton_rouge_suspendu(tmp_path, cfg):
+    con = _base_cartons(tmp_path, [(0, 0), (0, 1)])
+    (a,) = cartons(con, cfg, "2026-10-03")
+    assert a["statut"] == "suspendu" and a["raison"] == "carton rouge"
 
 
 def test_toutes_les_alertes_cles(con_propre, cfg):
@@ -76,3 +127,38 @@ def test_demo_de_bout_en_bout_et_reproductible(capsys):
 def test_mode_strict_echoue_sur_defauts():
     assert main(["demo", "--quiet", "--strict"]) == 1
     assert main(["demo", "--quiet", "--strict", "--sans-defauts"]) == 0
+
+
+def _donnees(chemin):
+    texte = chemin.read_text(encoding="utf-8")
+    return texte, json.loads(
+        re.search(r'id="data" type="application/json">(.*?)</script>', texte, re.S)[1]
+    )
+
+
+def test_version_joueurs_sans_informations_reservees_aux_coachs():
+    assert main(["demo", "--quiet"]) == 0
+    _, coachs = _donnees(OUTPUT_DIR / "demo" / "index.html")
+    texte, joueurs = _donnees(OUTPUT_DIR / "demo" / "joueurs.html")
+    assert coachs["meta"]["vue"] == "coachs" and joueurs["meta"]["vue"] == "joueurs"
+    assert coachs["qualite"] and not joueurs["qualite"]
+    assert set(joueurs["alertes"]) == {"cartons"}
+    assert joueurs["alertes"]["cartons"] == coachs["alertes"]["cartons"]
+    assert "DÉMO" in texte
+    assert "Ma saison" in texte and "Données" not in re.search(r"<nav.*?</nav>", texte, re.S)[0]
+
+
+def test_logo_du_club_integre_sans_appel_reseau():
+    assert main(["demo", "--quiet"]) == 0
+    for nom in ("index.html", "joueurs.html"):
+        texte = (OUTPUT_DIR / "demo" / nom).read_text(encoding="utf-8")
+        assert 'class="logo" src="data:image/jpeg;base64,' in texte
+        assert "https://" not in re.search(r"<header.*?</header>", texte, re.S)[0]
+
+
+def test_noms_de_groupes_affiches():
+    assert main(["demo", "--quiet"]) == 0
+    texte, donnees = _donnees(OUTPUT_DIR / "demo" / "index.html")
+    assert [e["court"] for e in donnees["equipes"]] == ["R2", "R3", "D1", "D3"]
+    for nom in ("Groupe R2", "Groupe R3", "Groupe D1", "Groupe D3"):
+        assert nom in texte

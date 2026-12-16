@@ -20,8 +20,16 @@
 | 13/12/2026 | Seuils réglementaires dans `config/club.toml`, présentés comme « indicatifs » | Les règlements de la Ligue et du District 2026-2027 peuvent différer de l'article 167 général. Le coach doit pouvoir ajuster sans toucher au code. | Baptiste |
 | 13/12/2026 | Mise à jour automatique le lundi 8 h 30 (launchd), plus une commande manuelle | Les matchs ont lieu le week-end. Le lundi matin, les feuilles sont en général validées. | Baptiste |
 | 13/12/2026 | Tableau de bord = **un seul fichier HTML** autonome (pas de serveur) | Les coachs l'ouvrent depuis un dossier partagé ou une pièce jointe, même hors ligne. Rien à héberger, donc rien à sécuriser côté serveur. | Baptiste |
-| 13/12/2026 | Couleurs du club (jaune et noir, étoile) et palette des 4 équipes vérifiée par un validateur de daltonisme | Identité du club, lisibilité pour tous (thèmes clair et sombre validés séparément) | IA, validé par Baptiste |
+| 13/12/2026 | Couleurs du club (jaune et noir, étoile) et palette des 4 équipes vérifiée par un validateur de daltonisme | Identité du club, lisibilité pour tous (palette claire validée ; le thème sombre a été retiré le 16/12 pour simplifier) | IA, validé par Baptiste |
 | 13/12/2026 | Build backend passé de uv_build à hatchling ; environnement uv placé hors du projet | Mon dossier contient « : » (« 2026 : 2027 »), refusé par uv. Le changement de backend n'a pas suffi : la vraie solution est `UV_PROJECT_ENVIRONMENT`, documentée dans le README. | Baptiste |
+| 16/12/2026 | Interface refaite : une page Club, une page par groupe, une page Données ; thème clair ; moins de blocs | Retour utilisateur : trop de carrés, de notions et de texte ; métriques sans intérêt (total des minutes du club, cumul de tous les joueurs). Le coach a besoin de constats exploitables pour **son** groupe. | Baptiste |
+| 16/12/2026 | Groupes nommés « Groupe R2 », « Groupe R3 », « Groupe D1 », « Groupe D3 » à l'écran ; codes S1 à S4 gardés en interne | Vocabulaire du club. Ne pas changer les codes évite de toucher à la base et aux tests. | Baptiste |
+| 16/12/2026 | « Brûlé » remplacé par « Ne peut plus jouer en D1 » / « Bientôt bloqué en D1 : encore 2 matchs au-dessus possibles » | Le terme et le statut « attention » étaient flous et mélangés avec d'autres alertes (« fourre-tout »). Une phrase dit maintenant ce que le coach ne peut pas faire. | Baptiste |
+| 16/12/2026 | Suspension après 3 avertissements dans une fenêtre de 10 matchs officiels (compteur remis à zéro), ou après un rouge ; le joueur n'est plus « suspendu » dès qu'il a rejoué | Demande explicite : afficher la suspension dès le 3e jaune en 10 matchs. La durée et la date d'effet relèvent de la commission : non affichées plutôt qu'inventées. | Baptiste |
+| 16/12/2026 | Statistiques sur les matchs officiels seulement ; contrôle C1 limité aux officiels | Les feuilles des amicaux ne sont jamais saisies : leur absence est normale (confirmé par Baptiste). Le contrôle C1 signalait un amical, ce qui était du bruit. | Baptiste |
+| 16/12/2026 | Chaque contrôle qualité expliqué en langage courant (« ce qui manque », « ce que ça change ») dans l'onglet Données | L'onglet Qualité, avec ses codes et ses dimensions, n'était pas compréhensible par un coach. Les codes restent dans `rapport-qualite.md` pour le correcteur. | Baptiste |
+| 16/12/2026 | Écusson officiel du club, copié depuis l'image affichée par la plateforme FFF, au lieu du logo redessiné | Le logo synthétique ne ressemblait pas à celui du club. Image intégrée dans la page (pas d'appel réseau). | Baptiste |
+| 16/12/2026 | Deuxième tableau de bord, pour les joueurs : « Mes stats », les groupes, le club | Demande du commanditaire. Organisation différente : le joueur cherche **sa** saison d'abord. Sans les alertes de coach (peu de temps de jeu, règles de participation) ni la qualité des données, pour ne pas exposer de jugement sur un joueur aux autres. | Baptiste |
 
 ## Usage de l'IA (Claude, assistant de code)
 
@@ -32,6 +40,7 @@
 | Proposer des contrôles qualité | Les 15 contrôles et le principe « un défaut injecté par contrôle » | J'ai fait corriger un générateur qui supprimait une feuille avant de l'utiliser (KeyError). Le défaut C2 retire un titulaire **non impliqué** dans un événement, pour ne pas déclencher K1 en même temps : chaque défaut ne touche que son contrôle. |
 | Proposer des fonctionnalités | Brûlés, règle du dernier match, cartons, charge et fiche match visuelle (choisis dans une liste) | **Rejeté :** déduire le poste à partir du numéro (faux en District). **Rejeté :** publier la démo avec les vraies données « puisqu'elles sont publiques » : publiques ne veut pas dire réutilisables. |
 | Concevoir le tableau de bord | Structure en onglets, matrice de rotation, frise de match | J'ai demandé de réduire le bruit des alertes (brûlés) et de replier les listes au-delà de 5. J'ai fait corriger des débordements visuels (frise, chiffres du bilan) après vérification à l'écran. |
+| Refaire l'interface après mes retours (16/12) | Pages par groupe, constats calculés, phrases simples pour les règles, version joueurs | J'ai demandé de ne rien inventer : la durée d'une suspension n'est pas affichée faute de source. Corrigé après vérification à l'écran : la règle du dernier match est regroupée par match (date, adversaire), les scores des matchs à venir n'affichent plus « 0 – 0 », et un bug de la version joueurs (page blanche : une fonction portait le nom d'une variable réservée du navigateur) a été trouvé et corrigé, puis couvert par un test. |
 | Rédiger la documentation | Structure et premier jet | Relu et corrigé : claims vérifiés contre le code (clés de `meta`, définition du « % du temps possible »), ton et précision des limites réglementaires. |
 
 L'IA a été utile pour aller vite sur le code et pour proposer des contrôles. Les choix de périmètre, de données personnelles et de collecte sont les miens. Les affirmations de l'IA ont été vérifiées sur le site de la FFF, dans le code ou par les tests.
@@ -48,17 +57,18 @@ Première collecte complète : 86 matchs au calendrier des 4 équipes, dont 47 j
 | K1 (2) | S3 : un même joueur est remplacé deux fois ; S4 : carton blanc à une personne absente de la composition (probablement un dirigeant) | erreurs de saisie de la feuille | signalé ; les minutes sont calculées au mieux |
 | K2 (2 → 1) | S3 : 995 minutes au lieu de 990 (conséquence du double remplacement) ; S4 : 990 au lieu de 980 | 1 vrai défaut + **1 faux positif de mon contrôle**, qui retirait 10 minutes pour un carton blanc donné à quelqu'un qui n'était pas sur le terrain | **contrôle corrigé** : seules les exclusions de joueurs ayant participé au match réduisent le temps attendu |
 
-**Après correction : 11 contrôles réussis sur 15.** Les 4 défauts restants sont de vraies lacunes des feuilles de match, signalées aux coachs dans l'onglet *Qualité*.
+**Après correction : 11 contrôles réussis sur 15.** Les défauts restants sont de vraies lacunes des feuilles de match, signalées aux coachs. Le 16/12, C1 a été limité aux matchs officiels (ce match d'août était un amical, dont la feuille n'est jamais publiée) : **12 contrôles réussis sur 15** (restent C3 ×3, K1 ×2, K2 ×1).
 
 Autres constats :
 
 - aucun joueur n'est revenu en jeu après être sorti, aucune prolongation ;
 - types d'événements rencontrés : remplacement, but, carton jaune, rouge et blanc, ce qui confirme le choix de gérer le carton blanc ;
-- alertes au 13/12 :
+- alertes au 13/12 (première version) :
   - 12 joueurs proches du seuil des brûlés ;
   - 3 équipes concernées par la règle du dernier match ;
   - 20 joueurs à surveiller pour les cartons ;
   - 1 joueur sous-utilisé.
+- mêmes données avec les règles du 16/12 : 4 suspendus et 11 à 1 carton de la suspension (la fenêtre de 10 matchs et la remise à zéro réduisent le bruit), 25 joueurs qui ne peuvent pas descendre au prochain match (3 groupes), 13 situations « bientôt bloqué », aucun joueur bloqué, 1 joueur avec peu de temps de jeu.
 
 Vérification de confidentialité : **3 noms fictifs de la démo publique coïncidaient par hasard avec de vrais joueurs** (« Prénom N. » identiques), et 22 prénoms fictifs sur 79 existaient dans l'effectif. J'ai remplacé ces prénoms par des prénoms absents de l'effectif, en gardant la taille de la liste pour que la démo reste identique. Le script `scripts/verifier-confidentialite.py` est maintenant lancé avant chaque commit : il compare les vrais joueurs (données locales) aux fichiers publiables et échoue sur tout nom réel.
 
@@ -69,4 +79,4 @@ Leçon : **les données réelles ont révélé un faux positif** que la saison f
 - **Demander l'accord du District dès le départ.** Il existe peut-être un export officiel, ce qui supprimerait le risque lié aux CGU et la fragilité de la collecte, qui dépend de la structure du site.
 - **Commencer par la saison fictive et les contrôles**, avant même la collecte. C'est ce qui a le plus sécurisé le projet : tests reproductibles, aucune donnée personnelle en jeu pendant le développement.
 - **Choisir un dossier de travail sans caractères spéciaux.** Le « : » de mon chemin m'a coûté du temps.
-- **Montrer plus tôt une maquette aux coachs.** Le filtre des brûlés n'a été ajusté qu'en voyant l'écran : un retour utilisateur plus tôt aurait évité des allers-retours.
+- **Montrer plus tôt une maquette aux coachs.** Le filtre des brûlés n'a été ajusté qu'en voyant l'écran, et la première interface a dû être refaite après le retour du 16/12 (trop d'éléments, vocabulaire flou). Une maquette sur papier avec un coach, dès la première semaine, aurait évité ces allers-retours.

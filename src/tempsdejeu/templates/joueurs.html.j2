@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{ meta.club }} · Ma saison{% if meta.demo %} (démo){% endif %}</title>
+<style>{{ style }}</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="brand">
+    {% if logo %}<img class="logo" src="{{ logo }}" alt="Écusson {{ meta.club_complet }}">{% else %}<div class="logo logo-txt">EST</div>{% endif %}
+    <div>
+      <h1>{{ meta.club }} · <b>Ma saison</b></h1>
+      <div class="sub">Seniors · saison {{ meta.saison }}</div>
+    </div>
+    <div class="right">
+      {% if meta.demo %}<span class="badge demo">DÉMO · données fictives</span>{% endif %}
+      <span class="badge fresh" id="fresh"></span>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button data-v="moi">Mes stats</button>
+    <button data-v="groupes">Les groupes</button>
+    <button data-v="club">Le club</button>
+  </nav>
+</div></header>
+<main id="vue"></main>
+<footer>
+  Chiffres issus des feuilles de match officielles de la FFF (championnat et coupes), mis à jour chaque lundi.
+  Les amicaux n'ont pas de feuille en ligne et ne sont pas comptés. Une erreur ? Signale-la à ton coach.
+  {% if meta.demo %}Joueurs, adversaires et résultats inventés.{% else %}Document réservé aux joueurs du club.{% endif %}
+</footer>
+<script id="data" type="application/json">{{ donnees | safe }}</script>
+<script>{{ core | safe }}</script>
+<script>
+{% raw %}
+const JOUEURS = [...STATS.values()].filter(s => s.f).sort((a, b) => J[a.ji].localeCompare(J[b.ji]));
+let moi = null;
+try { const v = localStorage.getItem("tdj-moi"); if (v !== null && STATS.has(+v)) moi = +v; } catch (e) { /* stockage indisponible */ }
+
+function choix(id, valeur, options, vide) {
+  return `<select id="${id}">${vide ? `<option value="">${vide}</option>` : ""}${options.map(([v, t]) => `<option value="${v}" ${String(v) === String(valeur) ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
+}
+
+function vueMoi(el) {
+  el.innerHTML = `<div class="picker"><label for="qui"><b>Qui es-tu ?</b></label>${choix("qui", moi ?? "", JOUEURS.map(s => [s.ji, J[s.ji]]), "Choisis ton nom")}</div><div id="perso"></div>`;
+  $("#qui").onchange = e => {
+    moi = e.target.value === "" ? null : +e.target.value;
+    try { moi == null ? localStorage.removeItem("tdj-moi") : localStorage.setItem("tdj-moi", moi); } catch (err) { /* idem */ }
+    perso();
+  };
+  perso();
+}
+
+function perso() {
+  const el = $("#perso");
+  if (moi == null) { el.innerHTML = `<p class="hint">Choisis ton nom pour voir ta saison : matchs, minutes, buts, et ton parcours dans les groupes.</p>`; return; }
+  const s = STATS.get(moi);
+  const c = (A.cartons || []).find(x => x.joueur === moi);
+  const g = s.principal ? GSTATS[s.principal] : null;
+  const parts = g && g.feuilles.length ? pct(s.parGroupe[s.principal]?.mj || 0, g.feuilles.length) : 0;
+  el.innerHTML = `
+    <div class="tiles">
+      <div class="tile"><b class="num">${s.mj}</b><span>${s.mj > 1 ? "matchs joués" : "match joué"}</span></div>
+      <div class="tile"><b class="num">${s.tit}</b><span>${s.tit > 1 ? "titularisations" : "titularisation"}</span></div>
+      <div class="tile"><b class="num">${s.min}</b><span>${s.min > 1 ? "minutes jouées" : "minute jouée"}</span></div>
+      <div class="tile"><b class="num">${s.b}</b><span>${s.b > 1 ? "buts" : "but"}</span></div>
+    </div>
+    <section class="panel pad"><ul class="insights">
+      ${g ? `<li>Ton groupe principal : ${grp(s.principal)} <b>${esc(EQX[s.principal].nom)}</b>. Tu as joué ${s.parGroupe[s.principal].mj} de ses ${g.feuilles.length} matchs officiels avec feuille (${parts} %).</li>` : ""}
+      ${s.ent ? `<li>${plur(s.ent, "entrée")} en jeu en cours de match.</li>` : ""}
+      ${Object.keys(s.parGroupe).length > 1 ? `<li>Tu as joué dans ${Object.keys(s.parGroupe).length} groupes cette saison : ${EQ.filter(e => s.parGroupe[e.code]).map(e => grp(e.code)).join(" ")}.</li>` : ""}
+      ${s.mj ? `<li>${Math.round(s.min / s.mj)} minutes en moyenne par match joué.</li>` : ""}
+      <li>Cartons : ${s.cj ? plur(s.cj, "avertissement") : "aucun avertissement"}${s.cr ? `, ${plur(s.cr, "exclusion")}` : ""}${s.cb ? `, ${plur(s.cb, "carton blanc", "cartons blancs")}` : ""}.${c ? (c.statut === "suspendu" ? ` <span class="pill p-crit">Suspendu</span> <span class="small muted">${esc(c.raison)} : vois avec ton coach.</span>` : ` <span class="pill p-warn">Attention</span> <span class="small muted">encore un avertissement et c'est la suspension.</span>`) : ""}</li>
+    </ul></section>
+    ${blocParGroupe(s)}
+    <section><h2>Ma saison match par match</h2>${listeMatchsJoueur(moi)}</section>`;
+}
+
+let groupeVu = null;
+function vueGroupes(el) {
+  groupeVu = groupeVu || (moi != null && STATS.get(moi)?.principal) || EQ[0].code;
+  el.innerHTML = `<div class="picker"><label for="grp"><b>Groupe</b></label>${choix("grp", groupeVu, EQ.map(e => [e.code, `${e.nom} · ${e.championnat}`]))}</div><div id="gv"></div>`;
+  $("#grp").onchange = e => { groupeVu = e.target.value; groupe(); };
+  groupe();
+}
+
+function classement(lignes, cle, unite, n = 5) {
+  const xs = lignes.filter(l => l[cle] > 0).sort((a, b) => b[cle] - a[cle]).slice(0, n);
+  return xs.length ? `<div class="panel tw"><table><tbody>${xs.map((l, i) => `<tr${l.ji === moi ? ' style="background:#fff8d6"' : ""}><td class="muted num" style="width:32px">${i + 1}</td><td><b>${esc(J[l.ji])}</b></td><td class="r num">${plur(l[cle], unite)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="empty">Pas encore de données.</p>`;
+}
+
+function groupe() {
+  const code = groupeVu, e = EQX[code], g = GSTATS[code];
+  const lignes = [...g.utilises].map(ji => statsJoueur(ji, code));
+  const res = g.ms.filter(i => M[i].j).concat(M.map((m, i) => i).filter(i => M[i].eq === code && !OFF(M[i]) && M[i].j)).sort((a, b) => M[b].d.localeCompare(M[a].d));
+  const n = g.prochain != null ? M[g.prochain] : null;
+  $("#gv").innerHTML = `
+    <div class="facts">
+      <div class="fact"><b class="num">${g.V} V · ${g.N} N · ${g.D} D</b><span>${plur(g.joues.length, "match officiel", "matchs officiels")}</span></div>
+      <div class="fact"><b class="num">${g.bp} – ${g.bc}</b><span>buts marqués – encaissés</span></div>
+      <div class="fact"><b>${g.forme.map(m => resPill(m)).join(" ") || "–"}</b><span>5 derniers matchs</span></div>
+      <div class="fact"><b style="font-size:16px;line-height:1.9">${n ? `${fdate(n.d)} · ${n.dom ? "" : "à "}${esc(n.adv)}` : "–"}</b><span>prochain match</span></div>
+    </div>
+    <div class="grid2">
+      <section><h2>Buteurs</h2>${classement(lignes, "b", "but")}</section>
+      <section><h2>Les plus présents</h2>${classement(lignes, "mj", "match")}</section>
+    </div>
+    <section><h2>Résultats</h2><div class="panel tw"><table><tbody>${res.map(i => { const m = M[i]; return `<tr class="click" data-m="${i}"><td>${fdate(m.d)}</td><td class="muted small">${esc(m.ct === "Coupe" ? m.cn || "Coupe" : m.ct)}</td><td>${m.dom ? "" : "à "}${esc(m.adv)}</td><td>${resPill(m)} <span class="num">${score(m)}</span></td></tr>`; }).join("") || `<tr><td class="empty">Aucun match joué.</td></tr>`}</tbody></table></div></section>`;
+}
+
+function vueClub(el) {
+  const toutes = [...STATS.values()];
+  const joues = EQ.reduce((s, e) => s + GSTATS[e.code].joues.length, 0);
+  const buts = EQ.reduce((s, e) => s + GSTATS[e.code].bp, 0);
+  const multi = toutes.filter(s => Object.values(s.parGroupe).filter(x => x.mj).length >= 2).length;
+  el.innerHTML = `
+    <div class="tiles">
+      <div class="tile"><b class="num">${joues}</b><span>matchs officiels joués</span></div>
+      <div class="tile"><b class="num">${buts}</b><span>buts marqués</span></div>
+      <div class="tile"><b class="num">${toutes.filter(s => s.mj).length}</b><span>joueurs ont porté le maillot</span></div>
+      <div class="tile"><b class="num">${multi}</b><span>joueurs passés par plusieurs groupes</span></div>
+    </div>
+    <section><h2>Les 4 groupes</h2><div class="panel tw"><table><tbody>${EQ.map(e => { const g = GSTATS[e.code]; return `<tr><td>${grp(e.code)} <b>${esc(e.nom)}</b> <span class="muted small">${esc(e.championnat)}</span></td><td class="num">${g.V} V · ${g.N} N · ${g.D} D</td><td class="num">${g.bp} – ${g.bc}</td><td>${g.forme.map(m => resPill(m)).join(" ")}</td></tr>`; }).join("")}</tbody></table></div></section>
+    <div class="grid2">
+      <section><h2>Meilleurs buteurs du club</h2>${classement(toutes, "b", "but", 10)}</section>
+      <section><h2>Les plus présents</h2>${classement(toutes, "mj", "match", 10)}</section>
+    </div>`;
+}
+
+// version joueurs : la fiche d'un joueur se limite à ses matchs (pas de situation détaillée)
+function ficheJoueur(ji) {
+  const s = STATS.get(ji);
+  ouvrir(`${esc(J[ji])} ${s?.principal ? grp(s.principal) : ""}`, `<div class="tiles"><div class="tile"><b class="num">${s.mj}</b><span>${s.mj > 1 ? "matchs joués" : "match joué"}</span></div><div class="tile"><b class="num">${s.b}</b><span>${s.b > 1 ? "buts" : "but"}</span></div></div><section><h2>Ses matchs</h2>${listeMatchsJoueur(ji)}</section>`);
+}
+
+onglets({moi: vueMoi, groupes: vueGroupes, club: vueClub});
+{% endraw %}
+</script>
+</body>
+</html>

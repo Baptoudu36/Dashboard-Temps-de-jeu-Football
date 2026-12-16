@@ -6,6 +6,7 @@ aux coachs. Aucune bibliothèque externe, aucun appel réseau.
 
 from __future__ import annotations
 
+import base64
 import csv
 import json
 import sqlite3
@@ -16,7 +17,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from . import __version__
 from .checks import Resultat
-from .config import Config
+from .config import ROOT, Config
 
 TEMPLATES = Path(__file__).parent / "templates"
 CODES_EVT = {
@@ -79,6 +80,7 @@ def construire_payload(
             "club_complet": cfg.club_nom_complet,
             "saison": cfg.saison,
             "mode": mode,
+            "demo": mode == "demo",
             "date_reference": date_ref,
             "genere_le": genere_le,
             "derniere_collecte": meta.get("derniere_collecte", ""),
@@ -89,6 +91,7 @@ def construire_payload(
             {
                 "code": e.code,
                 "nom": e.nom,
+                "court": e.court or e.code,
                 "niveau": e.niveau,
                 "championnat": e.championnat,
                 "couleur": e.couleur,
@@ -140,19 +143,56 @@ def construire_payload(
     }
 
 
-def ecrire_dashboard(payload: dict, chemin: Path) -> Path:
+def _logo_data_uri(cfg: Config) -> str:
+    """Écusson du club intégré au fichier HTML (aucun appel réseau à l'ouverture)."""
+    if not cfg.logo:
+        return ""
+    chemin = ROOT / cfg.logo
+    if not chemin.is_file():
+        return ""
+    mime = "image/png" if chemin.suffix.lower() == ".png" else "image/jpeg"
+    return f"data:{mime};base64," + base64.b64encode(chemin.read_bytes()).decode()
+
+
+def payload_joueurs(payload: dict) -> dict:
+    """Version joueurs : sans les informations réservées aux coachs.
+
+    Restent les matchs, les compositions et le statut de suspension (public, et utile au
+    joueur concerné). Sont retirés : règles de participation, sous-utilisation, charge et
+    contrôles qualité.
+    """
+    p = dict(payload)
+    p["alertes"] = {"cartons": payload["alertes"].get("cartons", [])}
+    p["qualite"] = []
+    p["meta"] = {**payload["meta"], "vue": "joueurs"}
+    return p
+
+
+def ecrire_dashboard(payload: dict, chemin: Path, cfg: Config, vue: str = "coachs") -> Path:
     env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=select_autoescape(["html"]))
+    if vue == "joueurs":
+        payload = payload_joueurs(payload)
+    else:
+        payload = {**payload, "meta": {**payload["meta"], "vue": "coachs"}}
     donnees = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    html = env.get_template("dashboard.html.j2").render(meta=payload["meta"], donnees=donnees)
+    html = env.get_template(f"{vue}.html.j2").render(
+        meta=payload["meta"],
+        equipes=payload["equipes"],
+        donnees=donnees,
+        logo=_logo_data_uri(cfg),
+        style=(TEMPLATES / "_style.css").read_text(encoding="utf-8"),
+        core=(TEMPLATES / "_core.js").read_text(encoding="utf-8"),
+    )
     chemin.parent.mkdir(parents=True, exist_ok=True)
     chemin.write_text(html, encoding="utf-8")
     return chemin
 
 
-def ecrire_csv_joueurs(con: sqlite3.Connection, chemin: Path) -> Path:
-    """Tableau récapitulatif par joueur et par équipe (séparateur « ; », lisible par Excel)."""
+def ecrire_csv_joueurs(con: sqlite3.Connection, chemin: Path, cfg: Config | None = None) -> Path:
+    """Tableau récapitulatif par joueur et par groupe (séparateur « ; », lisible par Excel)."""
+    noms = {e.code: e.nom for e in cfg.equipes} if cfg else {}
     lignes = con.execute(
-        """SELECT j.nom AS joueur, m.equipe,
+        """SELECT j.nom AS joueur, m.equipe AS groupe,
                   COUNT(*) AS feuilles, SUM(p.participe) AS matchs_joues,
                   SUM(p.role = 'titulaire') AS titularisations,
                   SUM(p.role = 'remplacant' AND p.participe = 1) AS entrees_en_jeu,
@@ -167,5 +207,5 @@ def ecrire_csv_joueurs(con: sqlite3.Connection, chemin: Path) -> Path:
         w = csv.writer(f, delimiter=";")
         if lignes:
             w.writerow(lignes[0].keys())
-        w.writerows(tuple(r) for r in lignes)
+        w.writerows((r[0], noms.get(r[1], r[1]), *tuple(r)[2:]) for r in lignes)
     return chemin

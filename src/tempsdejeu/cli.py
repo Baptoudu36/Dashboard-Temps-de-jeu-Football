@@ -50,10 +50,13 @@ def construire(
     rapport = rapport_markdown(resultats, titre, date_ref)
     (out_dir / "rapport-qualite.md").write_text(rapport, encoding="utf-8")
     page = out_dir / ("index.html" if mode == "demo" else "dashboard-coachs.html")
-    ecrire_dashboard(payload, page)
-    ecrire_csv_joueurs(con, out_dir / "joueurs.csv")
+    ecrire_dashboard(payload, page, cfg, "coachs")
+    page_joueurs = out_dir / ("joueurs.html" if mode == "demo" else "dashboard-joueurs.html")
+    ecrire_dashboard(payload, page_joueurs, cfg, "joueurs")
+    ecrire_csv_joueurs(con, out_dir / "joueurs.csv", cfg)
     con.close()
-    info(f"tableau de bord : {page}")
+    info(f"tableau de bord coachs : {page}")
+    info(f"tableau de bord joueurs : {page_joueurs}")
     if not quiet:
         print(rapport)
     return resultats
@@ -96,7 +99,8 @@ def cmd_build(args: argparse.Namespace, cfg: Config) -> list:
     if cfg.dossier_partage:
         dest = Path(cfg.dossier_partage).expanduser()
         if dest.is_dir():
-            shutil.copy2(OUTPUT_DIR / "dashboard-coachs.html", dest / "temps-de-jeu.html")
+            shutil.copy2(OUTPUT_DIR / "dashboard-coachs.html", dest / "temps-de-jeu-coachs.html")
+            shutil.copy2(OUTPUT_DIR / "dashboard-joueurs.html", dest / "temps-de-jeu-joueurs.html")
             info(f"copié dans {dest}")
         else:
             info(f"dossier de partage introuvable : {dest}")

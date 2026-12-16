@@ -21,7 +21,13 @@ def _d(s: str) -> date:
 
 
 def joueurs_brules(con: sqlite3.Connection, cfg: Config, ref: str) -> list[dict]:
-    """Règle des matchs cumulés : plus de N matchs de championnat en équipe(s) supérieure(s)."""
+    """Participation en équipe inférieure (principe de l'art. 167 RG FFF).
+
+    Un joueur qui a disputé plus de N matchs de championnat avec les équipes au-dessus d'un
+    groupe ne peut plus jouer en championnat dans ce groupe. Pour chaque joueur et chaque
+    groupe inférieur concerné : nombre de matchs joués au-dessus, matchs restants et statut
+    « bloqué » (seuil dépassé) ou « attention » (proche du seuil).
+    """
     r = cfg.regles
     lignes = con.execute(
         """SELECT p.joueur_id, m.niveau, COUNT(*) AS n FROM participations p
@@ -34,13 +40,14 @@ def joueurs_brules(con: sqlite3.Connection, cfg: Config, ref: str) -> list[dict]
     for ligne in lignes:
         par_joueur[ligne["joueur_id"]][ligne["niveau"]] = ligne["n"]
 
-    # niveau le plus bas auquel chaque joueur a joué cette saison (toutes compétitions) :
-    # seuls les joueurs susceptibles de redescendre sont signalés (sinon tous les titulaires
-    # de S1 seraient listés chaque semaine)
+    # niveau le plus bas auquel chaque joueur a joué cette saison (matchs officiels) :
+    # seuls les joueurs susceptibles de redescendre sont signalés, sinon tous les titulaires
+    # du groupe le plus haut seraient listés chaque semaine
     plus_bas = dict(
         con.execute(
-            """SELECT p.joueur_id, MAX(m.niveau) FROM participations p JOIN matchs m USING (ma_no)
-               WHERE p.participe = 1 AND m.date <= ? GROUP BY p.joueur_id""",
+            f"""SELECT p.joueur_id, MAX(m.niveau) FROM participations p JOIN matchs m USING (ma_no)
+               WHERE p.participe = 1 AND m.date <= ? AND m.competition_type IN {OFFICIELS}
+               GROUP BY p.joueur_id""",
             (ref,),
         ).fetchall()
     )
@@ -52,15 +59,21 @@ def joueurs_brules(con: sqlite3.Connection, cfg: Config, ref: str) -> list[dict]
                 continue
             n_sup = sum(n for niv, n in niveaux.items() if niv < eq.niveau)
             if n_sup >= r.brule_alerte_a_partir_de:
-                statut = "brûlé" if n_sup > r.brule_seuil_matchs else "attention"
-                details.append({"equipe": eq.code, "matchs_sup": n_sup, "statut": statut})
+                statut = "bloqué" if n_sup > r.brule_seuil_matchs else "attention"
+                details.append(
+                    {
+                        "equipe": eq.code,
+                        "matchs_sup": n_sup,
+                        "restants": max(0, r.brule_seuil_matchs - n_sup),
+                        "statut": statut,
+                    }
+                )
         if details:
-            interdites = [d["equipe"] for d in details if d["statut"] == "brûlé"]
             alertes.append(
                 {
                     "joueur": joueur,
                     "details": details,
-                    "interdites": interdites,
+                    "interdites": [d["equipe"] for d in details if d["statut"] == "bloqué"],
                     "seuil": r.brule_seuil_matchs,
                 }
             )
@@ -87,7 +100,7 @@ def regle_dernier_match(con: sqlite3.Connection, cfg: Config, ref: str) -> list[
         if not prochain:
             continue
         j_inf = _d(prochain["date"])
-        bloques: dict[str, str] = {}
+        bloques: dict[str, dict] = {}
         for sup in [e for e in cfg.equipes if e.niveau < inf.niveau]:
             dernier = con.execute(
                 """SELECT ma_no, date FROM matchs WHERE equipe = ? AND joue = 1 AND feuille = 1
@@ -112,54 +125,85 @@ def regle_dernier_match(con: sqlite3.Connection, cfg: Config, ref: str) -> list[
                 (dernier["ma_no"], inf.niveau),
             ).fetchall()
             for j in joueurs:
-                bloques.setdefault(j["joueur_id"], f"{sup.code} le {dernier['date']}")
+                bloques.setdefault(j["joueur_id"], {"equipe": sup.code, "date": dernier["date"]})
         if bloques:
             alertes.append(
                 {
                     "equipe": inf.code,
                     "date": prochain["date"],
                     "adversaire": prochain["adversaire"],
-                    "joueurs": [{"joueur": j, "raison": r} for j, r in sorted(bloques.items())],
+                    "joueurs": [{"joueur": j, **r} for j, r in sorted(bloques.items())],
                 }
             )
     return alertes
 
 
 def cartons(con: sqlite3.Connection, cfg: Config, ref: str) -> list[dict]:
+    """Suspensions et avertissements, sur les matchs officiels (championnat et coupes).
+
+    - 3 avertissements (seuil) sur 10 matchs officiels du joueur (fenêtre) = suspension.
+      Le compteur repart de zéro après chaque suspension.
+    - Un carton rouge = suspension (durée fixée par la commission de discipline).
+    Le joueur est affiché « suspendu » tant qu'il n'a pas rejoué de match officiel depuis le
+    carton qui a déclenché la suspension (et au plus `suspension_recente_jours` jours) ;
+    « 1 carton de la suspension » quand il lui manque un seul avertissement.
+    """
     r = cfg.regles
+    d_ref = _d(ref)
     lignes = con.execute(
         f"""SELECT p.joueur_id, m.date, p.cj, p.cr FROM participations p JOIN matchs m USING (ma_no)
-           WHERE m.competition_type IN {OFFICIELS} AND m.date <= ? ORDER BY m.date DESC""",
+           WHERE m.competition_type IN {OFFICIELS} AND m.date <= ? AND p.participe = 1
+           ORDER BY m.date, m.heure""",
         (ref,),
     ).fetchall()
     hist: dict[str, list] = defaultdict(list)
     for ligne in lignes:
         hist[ligne["joueur_id"]].append(ligne)
+
     alertes = []
     for joueur, matchs in hist.items():
-        fenetre = matchs[: r.avertissements_fenetre_matchs]
-        cj = sum(m["cj"] for m in fenetre)
-        rouge_recent = matchs[0]["cr"] > 0 and (_d(ref) - _d(matchs[0]["date"])).days <= 21
-        if rouge_recent:
-            statut = "carton rouge récent"
-        elif cj >= r.avertissements_seuil:
-            statut = "suspension probable"
-        elif cj == r.avertissements_seuil - 1:
+        avertis: list[int] = []  # positions (dans les matchs du joueur) des avertissements
+        declencheur: tuple[int, str, str] | None = None  # (position, date, raison)
+        for i, m in enumerate(matchs):
+            avertis = [k for k in avertis if k > i - r.avertissements_fenetre_matchs]
+            avertis += [i] * m["cj"]
+            if m["cr"]:
+                declencheur, avertis = (i, m["date"], "carton rouge"), []
+            elif len(avertis) >= r.avertissements_seuil:
+                raison = (
+                    f"{r.avertissements_seuil} avertissements en "
+                    f"{r.avertissements_fenetre_matchs} matchs"
+                )
+                declencheur, avertis = (i, m["date"], raison), []
+        dernier = len(matchs) - 1
+        if (
+            declencheur
+            and declencheur[0] == dernier
+            and (d_ref - _d(declencheur[1])).days <= r.suspension_recente_jours
+        ):
+            statut, raison, date_carton = "suspendu", declencheur[2], declencheur[1]
+        elif len(avertis) == r.avertissements_seuil - 1:
             statut = "attention"
+            raison = (
+                f"{len(avertis)} avertissements sur ses "
+                f"{r.avertissements_fenetre_matchs} derniers matchs"
+            )
+            date_carton = matchs[avertis[-1]]["date"]
         else:
             continue
         alertes.append(
             {
                 "joueur": joueur,
-                "avertissements": cj,
-                "fenetre": len(fenetre),
-                "seuil": r.avertissements_seuil,
                 "statut": statut,
-                "dernier_carton": next((m["date"] for m in matchs if m["cj"] or m["cr"]), None),
+                "raison": raison,
+                "avertissements": len(avertis),
+                "seuil": r.avertissements_seuil,
+                "fenetre": min(len(matchs), r.avertissements_fenetre_matchs),
+                "date": date_carton,
             }
         )
-    ordre = {"carton rouge récent": 0, "suspension probable": 1, "attention": 2}
-    alertes.sort(key=lambda a: (ordre[a["statut"]], -a["avertissements"]))
+    ordre = {"suspendu": 0, "attention": 1}
+    alertes.sort(key=lambda a: (ordre[a["statut"]], a["date"]), reverse=False)
     return alertes
 
 

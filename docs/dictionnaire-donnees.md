@@ -21,7 +21,7 @@ Sources : **CAL** = calendrier de l'équipe (`data/raw/calendrier.json`, API « 
 | ma_no | INTEGER (clé) | — | Numéro du match à la FFF | entier > 0 | CAL `maNo` |
 | date | TEXT | date ISO | Jour du match (heure de Paris) | `2026-09-13` | CAL `date` |
 | heure | TEXT | hh:mm | Heure du coup d'envoi | `15:00` | CAL |
-| equipe | TEXT | — | Équipe du club concernée | S1, S2, S3, S4 | CONF (via l'identifiant d'équipe) |
+| equipe | TEXT | — | Groupe du club concerné (code interne ; affiché « Groupe R2 », « Groupe R3 », « Groupe D1 », « Groupe D3 ») | S1, S2, S3, S4 | CONF (via l'identifiant d'équipe) |
 | niveau | INTEGER | rang | Hiérarchie des équipes (1 = la plus haute) | 1 à 4 | CONF |
 | competition_id | TEXT | — | Identifiant de la compétition | | CAL |
 | competition_nom | TEXT | — | Nom de la compétition | « Régional 2 Poule B », « Coupe de France »… | CAL |
@@ -89,12 +89,12 @@ Sources : **CAL** = calendrier de l'équipe (`data/raw/calendrier.json`, API « 
 
 ## Fichier `joueurs.csv` (export pour Excel)
 
-Encodé en UTF-8 avec BOM, séparateur `;`. Il contient une ligne par joueur et par équipe, **toutes compétitions confondues, amicaux compris**. Le tableau de bord permet de filtrer, pas l'export.
+Encodé en UTF-8 avec BOM, séparateur `;`. Il contient une ligne par joueur et par groupe, **toutes compétitions confondues**. Les amicaux n'ayant pas de feuille publiée, cela revient en pratique aux matchs officiels.
 
 | Colonne | Unité | Définition |
 |---|---|---|
 | joueur | — | « Prénom N. » |
-| equipe | — | S1 à S4 |
+| groupe | — | Groupe R2, Groupe R3, Groupe D1 ou Groupe D3 |
 | feuilles | matchs | Nombre de feuilles de match où il est inscrit |
 | matchs_joues | matchs | Feuilles où il a joué au moins une minute |
 | titularisations | matchs | Feuilles où il était titulaire |
@@ -107,7 +107,11 @@ Encodé en UTF-8 avec BOM, séparateur `;`. Il contient une ligne par joueur et 
 
 | Indicateur | Définition |
 |---|---|
-| % du temps possible | minutes jouées ÷ somme des durées des matchs où le joueur figure sur la feuille, dans le périmètre filtré |
-| Minutes par match joué | minutes ÷ matchs joués |
-| Matchs officiels | championnat et coupes, sans les amicaux (filtre par défaut) |
-| Matchs en équipe supérieure | nombre de matchs de **championnat** joués dans les équipes de niveau supérieur (règle des brûlés) |
+| Temps de jeu (page d'un groupe) | minutes jouées dans le groupe ÷ minutes de tous les matchs officiels du groupe avec feuille |
+| % du temps de ses matchs (fiche joueur) | minutes jouées ÷ somme des durées des matchs officiels où le joueur figure sur la feuille |
+| 5 derniers matchs | minutes jouées à chacun des 5 derniers matchs du groupe avec feuille ; « B » = resté sur le banc |
+| Dernier match joué | jours écoulés depuis son dernier match officiel joué, tous groupes confondus |
+| Noyau | joueurs ayant joué au moins deux tiers des minutes possibles du groupe |
+| Minutes par match joué (version joueurs) | minutes ÷ matchs joués |
+| Matchs officiels | championnat et coupes : seul périmètre des statistiques |
+| Matchs joués au-dessus | nombre de matchs de **championnat** joués dans les groupes supérieurs (« bloqué » au-delà du seuil) |

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{ meta.club }} · Temps de jeu · coachs{% if meta.demo %} (démo){% endif %}</title>
+<style>{{ style }}</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="brand">
+    {% if logo %}<img class="logo" src="{{ logo }}" alt="Écusson {{ meta.club_complet }}">{% else %}<div class="logo logo-txt">EST</div>{% endif %}
+    <div>
+      <h1>{{ meta.club }} · <b>Temps de jeu</b></h1>
+      <div class="sub">Seniors · saison {{ meta.saison }} · espace coachs</div>
+    </div>
+    <div class="right">
+      {% if meta.demo %}<span class="badge demo">DÉMO · données fictives</span>{% endif %}
+      <span class="badge fresh" id="fresh"></span>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button data-v="club">Club</button>
+    {% for e in equipes %}<button data-v="{{ e.code }}"><span class="dot" style="background:{{ e.couleur }}"></span>{{ e.nom }}</button>{% endfor %}
+    <button data-v="donnees">Données</button>
+  </nav>
+</div></header>
+<main id="vue"></main>
+<footer>
+  Statistiques calculées sur les matchs officiels (championnat et coupes) à partir des feuilles de match de la FFF.
+  Règles de participation et de suspension : indicatives, la feuille officielle et la commission de discipline font foi.
+  {% if meta.demo %}Joueurs, adversaires et résultats inventés.{% else %}Document interne au club, à ne pas diffuser publiquement.{% endif %}
+</footer>
+<script id="data" type="application/json">{{ donnees | safe }}</script>
+<script>{{ core | safe }}</script>
+<script>
+{% raw %}
+/* ---------- situations à surveiller (règles indicatives) */
+function situations() {
+  const L = [];
+  for (const c of A.cartons || []) {
+    if (c.statut === "suspendu")
+      L.push({ji: c.joueur, type: "susp", niv: "crit", titre: "Suspendu", detail: `${c.raison}, le ${fcourt(c.date)} · durée et date d'effet notifiées par le District`});
+    else
+      L.push({ji: c.joueur, type: "carton", niv: "warn", titre: "1 carton de la suspension", detail: `${c.avertissements} avertissements sur ses ${c.fenetre} derniers matchs`});
+  }
+  for (const a of A.dernier_match || []) for (const x of a.joueurs)
+    L.push({ji: x.joueur, type: "dernier", niv: "crit", eq: a.equipe, date: a.date, adv: a.adversaire, titre: `Ne peut pas jouer en ${court(a.equipe)} le ${fdate(a.date)}`, detail: `a joué le dernier match de ${court(x.equipe)} (${fcourt(x.date)})`});
+  for (const b of A.brules || []) for (const d of b.details) {
+    if (d.statut === "bloqué")
+      L.push({ji: b.joueur, type: "bloque", niv: "crit", eq: d.equipe, titre: `Ne peut plus jouer en ${court(d.equipe)}`, detail: `${d.matchs_sup} matchs de championnat joués au-dessus (${b.seuil} autorisés)`});
+    else
+      L.push({ji: b.joueur, type: "bientot", niv: "warn", eq: d.equipe, titre: `Bientôt bloqué en ${court(d.equipe)}`, detail: d.restants ? `${d.matchs_sup} matchs joués au-dessus : encore ${plur(d.restants, "match")} au-dessus possible${d.restants > 1 ? "s" : ""}` : `${d.matchs_sup} matchs joués au-dessus : le prochain le bloque en ${court(d.equipe)}`});
+  }
+  for (const s of A.sous_utilises || [])
+    L.push({ji: s.joueur, type: "peu", niv: "info", titre: "Peu de temps de jeu", detail: `${s.pct} % des minutes possibles sur ses ${s.feuilles_28j} dernières feuilles (4 semaines)`});
+  for (const s of A.enchainement || [])
+    L.push({ji: s.joueur, type: "charge", niv: "info", titre: "Beaucoup de matchs", detail: `${s.matchs_7j} matchs et ${s.minutes_7j} min en 7 jours`});
+  return L;
+}
+const SIT = situations();
+const PILL = {crit: "p-crit", warn: "p-warn", info: "p-info"};
+const TYPES = [
+  ["susp", "Suspendus", "3 avertissements en 10 matchs officiels, ou carton rouge"],
+  ["dernier", "Ne peuvent pas descendre au prochain match", "ont joué le dernier match de championnat d'un groupe supérieur, qui ne joue pas le même jour ou le lendemain"],
+  ["bloque", "Ne peuvent plus jouer dans un groupe", `plus de ${R.brule_seuil_matchs} matchs de championnat joués dans les groupes au-dessus`],
+  ["bientot", "Bientôt bloqués", `entre ${R.brule_alerte_a_partir_de} et ${R.brule_seuil_matchs} matchs joués au-dessus`],
+  ["carton", "À 1 carton de la suspension", `${R.avertissements_seuil - 1} avertissements sur les ${R.avertissements_fenetre_matchs} derniers matchs`],
+  ["peu", "Peu de temps de jeu", `sur la feuille au moins ${R.sous_utilise_feuilles_28j} fois en 4 semaines, moins de ${R.sous_utilise_pct} % des minutes`],
+  ["charge", "Beaucoup de matchs", `au moins ${R.charge_alerte_matchs_7j} matchs et ${R.charge_alerte_minutes_7j} min en 7 jours`],
+];
+
+function concerneGroupe(s, code) {
+  if (s.eq) return s.eq === code;
+  const st = STATS.get(s.ji);
+  if (s.type === "susp" || s.type === "carton") return !!st?.parGroupe[code];
+  return st?.principal === code;
+}
+
+function blocVigilance(liste, avecGroupe) {
+  if (!liste.length) return `<p class="empty">Rien à signaler.</p>`;
+  return `<div class="panel pad watch">${TYPES.map(([t, lab, expl]) => {
+    const xs = liste.filter(s => s.type === t);
+    if (!xs.length) return "";
+    const puce = (s, g) => `<span class="chip" data-j="${s.ji}" data-tip="${esc(s.titre + " · " + s.detail)}">${esc(J[s.ji])}${g && s.eq ? " " + grp(s.eq) : ""}</span>`;
+    let items;
+    if (t === "dernier") {
+      const parG = {};
+      for (const s of xs) (parG[s.eq] = parG[s.eq] || []).push(s);
+      items = EQ.filter(e => parG[e.code]).map(e => { const x = parG[e.code][0]; return `<div style="margin-bottom:6px"><span class="small"><b>${avecGroupe ? grp(e.code) + " " : ""}${fdate(x.date)}</b> · ${esc(x.adv)} :</span> ${parG[e.code].map(s => puce(s, false)).join("")}</div>`; }).join("");
+    } else items = xs.map(s => puce(s, avecGroupe)).join("");
+    return `<div class="row"><div class="lab"><span class="pill ${PILL[xs[0].niv]}">${xs.length}</span> ${lab}<small>${expl}</small></div><div>${items}</div></div>`;
+  }).join("")}</div>`;
+}
+
+/* ---------- vue club */
+function vueClub(el) {
+  const g = EQ.map(e => GSTATS[e.code]);
+  const joues = g.reduce((s, x) => s + x.joues.length, 0);
+  const utilises = new Set(g.flatMap(x => [...x.utilises]));
+  const multi = [...STATS.values()].filter(s => Object.values(s.parGroupe).filter(x => x.mj).length >= 2)
+    .sort((a, b) => Object.keys(b.parGroupe).length - Object.keys(a.parGroupe).length || b.mj - a.mj);
+  el.innerHTML = `
+  <div class="facts">
+    <div class="fact"><b class="num">${joues}</b><span>matchs officiels joués</span></div>
+    <div class="fact"><b class="num">${utilises.size}</b><span>joueurs utilisés</span></div>
+    <div class="fact"><b class="num">${multi.length}</b><span>joueurs passés par plusieurs groupes</span></div>
+  </div>
+  <section><h2>À regarder avant les prochains matchs</h2><p class="hint">Cliquez sur un nom pour ouvrir sa fiche. Règles indicatives.</p>${blocVigilance(SIT, true)}</section>
+  <section><h2>Les groupes</h2><p class="hint">Cliquez sur une ligne pour ouvrir la page du groupe.</p>
+    <div class="panel tw"><table><thead><tr><th>Groupe</th><th class="r">Matchs</th><th>Bilan</th><th class="r">Buts</th><th>5 derniers</th><th class="r">Joueurs utilisés</th><th>Prochain match</th></tr></thead><tbody>
+    ${EQ.map(e => { const s = GSTATS[e.code], n = s.prochain != null ? M[s.prochain] : null; return `<tr class="click" data-g="${e.code}"><td>${grp(e.code)} <b>${esc(e.nom)}</b> <span class="muted small">${esc(e.championnat)}</span></td><td class="r num">${s.joues.length}</td><td class="num">${s.V} V · ${s.N} N · ${s.D} D</td><td class="r num">${s.bp} – ${s.bc}</td><td>${s.forme.map(m => resPill(m)).join(" ")}</td><td class="r num">${s.utilises.size}</td><td>${n ? `${fdate(n.d)} · ${n.dom ? "" : "à "}${esc(n.adv)}` : "<span class='muted'>–</span>"}</td></tr>`; }).join("")}
+    </tbody></table></div></section>
+  <section><h2>Circulation entre les groupes</h2><p class="hint">Joueurs ayant joué en officiel dans au moins deux groupes : matchs joués par groupe.</p>
+    ${multi.length ? `<div class="panel tw"><table><tbody>${multi.slice(0, 12).map(s => `<tr class="click" data-j="${s.ji}"><td><b>${esc(J[s.ji])}</b></td><td>${EQ.filter(e => s.parGroupe[e.code]?.mj).map(e => `${grp(e.code)} <span class="num">${plur(s.parGroupe[e.code].mj, "match")}</span>`).join(" &nbsp; ")}</td><td class="r num muted">${s.min} min au total</td></tr>`).join("")}</tbody></table></div>${multi.length > 12 ? `<p class="hint" style="margin-top:8px">… et ${multi.length - 12} autres : voir les pages des groupes.</p>` : ""}` : `<p class="empty">Aucun.</p>`}
+  </section>`;
+  el.querySelectorAll("[data-g]").forEach(tr => tr.onclick = () => ALLER(tr.dataset.g));
+}
+
+/* ---------- vue groupe */
+function vueGroupe(code) {
+  return el => {
+    const e = EQX[code], g = GSTATS[code], c = e.couleur;
+    const joueurs = new Set();
+    for (const i of g.ms) for (const p of P_M.get(i) || []) joueurs.add(p.ji);
+    const derniers = g.feuilles.slice(-5);
+    const lignes = [...joueurs].map(ji => {
+      const s = statsJoueur(ji, code), all = STATS.get(ji);
+      return {ji, nom: J[ji], num: +s.num || 0, mj: s.mj, tit: s.tit, ent: s.ent, min: s.min, part: pct(s.min, g.possible), b: s.b, cj: s.cj, cr: s.cr, last: all.last ? jours(all.last, REF) : 999, principal: all.principal, s};
+    });
+    const noyau = lignes.filter(l => l.part >= 66).length;
+    const venus = lignes.filter(l => l.mj && l.principal && l.principal !== code).length;
+    const buteur = lignes.filter(l => l.b).sort((a, b) => b.b - a.b)[0];
+    const absents = lignes.filter(l => l.mj && l.last > 21 && l.last < 999).length;
+    const n = g.prochain != null ? M[g.prochain] : null;
+    const vig = SIT.filter(s => concerneGroupe(s, code));
+    const constats = [
+      `${plur(g.utilises.size, "joueur utilisé", "joueurs utilisés")} en match officiel${venus ? `, dont ${venus} qui ${venus > 1 ? "jouent" : "joue"} surtout dans un autre groupe` : ""}.`,
+      g.possible ? `${noyau} joueur${noyau > 1 ? "s ont" : " a"} joué au moins deux tiers des minutes possibles (le noyau du groupe).` : null,
+      buteur ? `Meilleur buteur : ${esc(buteur.nom)} (${plur(buteur.b, "but")}).` : null,
+      absents ? `${plur(absents, "joueur")} du groupe n'${absents > 1 ? "ont" : "a"} plus joué depuis plus de 3 semaines (tous groupes confondus).` : null,
+      g.feuilles.length < g.joues.length ? `${plur(g.joues.length - g.feuilles.length, "match officiel", "matchs officiels")} sans feuille en ligne : minutes non comptées.` : null,
+    ].filter(Boolean);
+    el.innerHTML = `
+    <div class="page-title"><h2>${grp(code)} ${esc(e.nom)}</h2><span class="muted">${esc(e.championnat)}</span></div>
+    <div class="facts">
+      <div class="fact"><b class="num">${g.V} V · ${g.N} N · ${g.D} D</b><span>${plur(g.joues.length, "match officiel", "matchs officiels")}</span></div>
+      <div class="fact"><b class="num">${g.bp} – ${g.bc}</b><span>buts marqués – encaissés</span></div>
+      <div class="fact"><b>${g.forme.map(m => resPill(m)).join(" ") || "–"}</b><span>5 derniers matchs</span></div>
+      <div class="fact"><b style="font-size:16px;line-height:1.9">${n ? `${fdate(n.d)} · ${n.dom ? "" : "à "}${esc(n.adv)}` : "–"}</b><span>prochain match</span></div>
+    </div>
+    <div class="grid2">
+      <section><h2>À regarder avant le prochain match</h2><p class="hint">Situations qui concernent ce groupe.</p>${blocVigilance(vig, false)}</section>
+      <section><h2>En bref</h2><p class="hint">Constats calculés sur les matchs officiels.</p><div class="panel pad"><ul class="insights">${constats.map(x => `<li>${x}</li>`).join("")}</ul></div></section>
+    </div>
+    <section><h2>Effectif et temps de jeu</h2><p class="hint">Temps de jeu = minutes jouées dans le groupe ÷ minutes de tous ses matchs officiels avec feuille (${g.possible} min). Cases : ses 5 derniers matchs, minutes jouées ou B si resté sur le banc.</p><div id="eff" class="panel"></div>
+      <details class="more"><summary>Voir toute la saison, match par match</summary><div id="mat" class="panel tw" style="margin-top:10px"></div></details>
+    </section>
+    <div class="grid2">
+      <section><h2>Résultats</h2><div class="panel tw"><table><tbody>${ligneMatchs(M.map((m, i) => i).filter(i => M[i].eq === code && M[i].d <= REF).sort((a, b) => M[b].d.localeCompare(M[a].d)))}</tbody></table></div></section>
+      <section><h2>Prochains matchs</h2><div class="panel tw"><table><tbody>${ligneMatchs(M.map((m, i) => i).filter(i => M[i].eq === code && M[i].d > REF).sort((a, b) => M[a].d.localeCompare(M[b].d)).slice(0, 4)) || `<tr><td class="empty">Aucun match programmé.</td></tr>`}</tbody></table></div></section>
+    </div>`;
+    tableTriable($("#eff"), [
+      {t: "Joueur", k: "nom", h: l => `<b>${esc(l.nom)}</b>${l.principal && l.principal !== code && l.mj ? " " + grp(l.principal) : ""}`},
+      {t: "N°", k: "num", r: 1, h: l => l.num || ""},
+      {t: "Matchs", k: "mj", r: 1, h: l => `${l.mj} <span class="muted small">(${l.tit} tit.)</span>`},
+      {t: "Minutes", k: "min", r: 1, h: l => l.min},
+      {t: "Temps de jeu", k: "part", h: l => `<div style="display:flex;gap:8px;align-items:center">${bar(l.part, 100, c)}<span class="num small">${l.part} %</span></div>`},
+      {t: "5 derniers matchs", h: l => `<div class="strip">${derniers.map(i => cellMinutes((P_M.get(i) || []).find(p => p.ji === l.ji), M[i], c)).join("")}</div>`},
+      {t: "Dernier match joué", k: "last", r: 1, h: l => l.last === 999 ? "–" : l.last === 0 ? "aujourd'hui" : `il y a ${l.last} j`},
+      {t: "Buts", k: "b", r: 1, h: l => l.b || ""},
+      {t: "Cartons", k: "cj", h: l => cartonsHtml(l)},
+    ], lignes, "min");
+    const ord = lignes.slice().sort((a, b) => b.min - a.min);
+    $("#mat").innerHTML = `<table class="matrix"><thead><tr><th></th>${g.feuilles.map(i => `<th class="small muted" data-m="${i}" style="cursor:pointer" data-tip="${esc(fdate(M[i].d) + " · " + M[i].adv)}">${fcourt(M[i].d)}</th>`).join("")}</tr></thead><tbody>${ord.map(l => `<tr><td class="n"><span class="chip" data-j="${l.ji}">${esc(l.nom)}</span></td>${g.feuilles.map(i => `<td><div class="strip" style="justify-content:center">${cellMinutes((P_M.get(i) || []).find(p => p.ji === l.ji), M[i], c)}</div></td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  };
+}
+
+function ligneMatchs(ids) {
+  return ids.map(i => {
+    const m = M[i], futur = m.d > REF;
+    const comp = m.ct === "Coupe" ? "Coupe" : m.ct === "Championnat" ? "Champ." : "Amical";
+    const etat = m.j ? resPill(m) + ` <span class="num">${score(m)}</span>` : futur ? `<span class="muted small">${esc(m.h || "")}</span>` : `<span class="muted small">${m.ct === "Amical" ? "non publié" : esc(m.st)}</span>`;
+    return `<tr class="click" data-m="${i}"><td>${fdate(m.d)}</td><td class="muted small" data-tip="${esc(m.cn || m.ct)}">${comp}</td><td>${m.dom ? "" : "à "}${esc(m.adv)}</td><td>${etat}</td></tr>`;
+  }).join("");
+}
+
+/* ---------- vue données */
+function vueDonnees(el) {
+  const Q = D.qualite || [];
+  const ko = Q.filter(q => q.defauts), ok = Q.filter(q => !q.defauts);
+  const officiels = MI_OFF.filter(i => M[i].j), avecF = officiels.filter(i => M[i].f);
+  const amicaux = M.filter(m => m.ct === "Amical" && m.d <= REF);
+  const d = (META.derniere_collecte || "").slice(0, 10);
+  const ex = x => {
+    const m = x.match >= 0 && x.match != null ? M[x.match] : null;
+    const j = x.joueur >= 0 && x.joueur != null ? J[x.joueur] : null;
+    if (m) return `<li class="click" data-m="${x.match}" style="cursor:pointer">${grp(m.eq)} ${fdate(m.d)} · ${m.dom ? "" : "à "}${esc(m.adv)}${j ? " · " + esc(j) : ""} ↗</li>`;
+    if (j) return `<li>${esc(j)}${x.date ? " · " + fdate(x.date) : ""}</li>`;
+    return x.derniere_collecte !== undefined ? `<li>Dernière collecte : ${esc(x.derniere_collecte || "jamais")}</li>` : "";
+  };
+  el.innerHTML = `
+  <div class="page-title"><h2>D'où viennent les chiffres</h2></div>
+  <div class="facts">
+    <div class="fact"><b>${d ? fdate(d) : "?"}</b><span>dernière mise à jour (automatique le lundi)</span></div>
+    <div class="fact"><b class="num">${avecF.length} / ${officiels.length}</b><span>matchs officiels joués avec feuille en ligne</span></div>
+    <div class="fact"><b class="num">${amicaux.length}</b><span>matchs amicaux (pas de feuille : normal)</span></div>
+  </div>
+  <section class="panel pad"><ul class="insights">
+    <li>Les données viennent des <b>feuilles de match publiées par la FFF</b>, relues automatiquement chaque lundi.</li>
+    <li>Les statistiques portent sur les <b>matchs officiels</b> (championnat et coupes). Les amicaux n'ont pas de feuille en ligne : ils apparaissent dans les résultats, sans temps de jeu.</li>
+    <li>Une minute « 90+3 » compte pour 90 : le temps additionnel n'est pas publié. Les minutes sont donc exactes à quelques minutes près.</li>
+    <li>Le tableau ne vaut que ce que vaut la feuille saisie par l'arbitre. Les vérifications ci-dessous repèrent les erreurs de saisie.</li>
+  </ul></section>
+  <section><h2>${ko.length ? `${plur(ko.length, "point")} à connaître` : "Aucune anomalie détectée"}</h2><p class="hint">${Q.length} vérifications automatiques à chaque mise à jour.</p>
+    ${ko.map(q => `<div class="panel pad" style="margin-bottom:10px"><div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="pill p-warn">${q.defauts}</span><b>${esc(q.simple)}</b></div><p class="small" style="margin:6px 0">${esc(q.impact)}</p><ul class="small" style="margin:4px 0 0;padding-left:18px">${q.exemples.map(ex).join("")}${q.defauts > q.exemples.length ? `<li class="muted">… et ${q.defauts - q.exemples.length} autre(s)</li>` : ""}</ul></div>`).join("")}
+  </section>
+  <details class="more"><summary>Vérifications sans problème (${ok.length})</summary><div class="panel pad" style="margin-top:10px"><ul class="insights small">${ok.map(q => `<li>${esc(q.simple)}</li>`).join("")}</ul></div></details>`;
+}
+
+/* ---------- fiche joueur */
+function ficheJoueur(ji) {
+  const s = STATS.get(ji) || statsJoueur(ji);
+  const sit = SIT.filter(x => x.ji === ji);
+  const last = s.last ? jours(s.last, REF) : null;
+  const html = `
+    <div class="facts">
+      <div class="fact"><b class="num">${s.mj}</b><span>matchs joués : ${s.tit} titulaire, ${s.ent} en cours de match</span></div>
+      <div class="fact"><b class="num">${s.min}</b><span>minutes · ${pct(s.min, s.dispo)} % du temps de ses matchs</span></div>
+      <div class="fact"><b class="num">${s.banc}</b><span>fois sur le banc sans entrer</span></div>
+      <div class="fact"><b class="num">${s.b}</b><span>${s.b > 1 ? "buts" : "but"}</span></div>
+      <div class="fact"><b>${cartonsHtml(s) || "–"}</b><span>cartons</span></div>
+      <div class="fact"><b class="num" style="font-size:18px;line-height:1.7">${last == null ? "–" : last === 0 ? "aujourd'hui" : `il y a ${last} j`}</b><span>dernier match joué</span></div>
+    </div>
+    ${sit.length ? `<section><h2>Situation</h2><div class="panel pad">${sit.map(x => `<p style="margin:4px 0"><span class="pill ${PILL[x.niv]}">${esc(x.titre)}</span> <span class="small muted">${esc(x.detail)}</span></p>`).join("")}</div></section>` : ""}
+    ${blocParGroupe(s)}
+    <section><h2>Match par match</h2>${listeMatchsJoueur(ji)}</section>`;
+  ouvrir(`${esc(J[ji])}${s.num ? ` <span class="muted">n° ${esc(s.num)}</span>` : ""} ${s.principal ? grp(s.principal) : ""}`, html);
+}
+
+const rendus = {club: vueClub, donnees: vueDonnees};
+for (const e of EQ) rendus[e.code] = vueGroupe(e.code);
+const ALLER = onglets(rendus);
+{% endraw %}
+</script>
+</body>
+</html>

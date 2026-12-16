@@ -34,6 +34,8 @@ class Resultat:
     pourquoi: str
     defauts: int
     exemples: list[dict] = field(default_factory=list)
+    simple: str = ""
+    impact: str = ""
 
     @property
     def ok(self) -> bool:
@@ -101,11 +103,13 @@ CONTROLES: tuple[Controle, ...] = (
     Controle(
         "C1",
         "Complétude",
-        "Match joué sans feuille de match disponible",
+        "Match officiel joué sans feuille de match disponible",
         "signalé",
-        "Ses minutes ne peuvent pas être comptées : les totaux sont sous-estimés.",
+        "Ses minutes ne peuvent pas être comptées : les totaux sont sous-estimés. Les amicaux "
+        "sont exclus : la FFF ne publie pas leurs feuilles, leur absence est normale.",
         """SELECT ma_no, date, equipe, adversaire FROM matchs
-           WHERE joue = 1 AND feuille = 0 ORDER BY date""",
+           WHERE joue = 1 AND feuille = 0 AND competition_type IN ('Championnat', 'Coupe')
+           ORDER BY date""",
     ),
     Controle(
         "C2",
@@ -208,6 +212,74 @@ CONTROLES: tuple[Controle, ...] = (
 )
 
 
+# Explication en langage courant pour l'onglet « Données » du tableau de bord des coachs :
+# ce qui a été détecté, puis ce que cela change pour eux.
+EXPLICATIONS: dict[str, tuple[str, str]] = {
+    "U1": (
+        "Match présent deux fois sur le site de la FFF",
+        "Corrigé automatiquement : il n'est compté qu'une fois. Rien à faire.",
+    ),
+    "U2": (
+        "Joueur inscrit deux fois sur la même feuille",
+        "Corrigé automatiquement : il n'est compté qu'une fois. Rien à faire.",
+    ),
+    "U3": (
+        "Deux joueurs avec le même numéro sur une feuille",
+        "Erreur de saisie : les minutes restent justes, seul le numéro affiché peut être faux.",
+    ),
+    "E1": (
+        "Minute d'événement impossible (par exemple 134e minute)",
+        "Corrigé automatiquement : la minute est ramenée dans la durée du match.",
+    ),
+    "E2": (
+        "Numéro de maillot absent ou impossible",
+        "Le numéro affiché pour ce joueur est faux ou vide ; ses minutes restent justes.",
+    ),
+    "E3": (
+        "Score absent ou invraisemblable",
+        "Le bilan du groupe peut être faux pour ce match.",
+    ),
+    "C1": (
+        "Match officiel joué dont la feuille n'est pas en ligne",
+        "Les minutes de ce match manquent pour tous les joueurs. Les amicaux ne sont pas "
+        "concernés : la FFF ne publie pas leurs feuilles.",
+    ),
+    "C2": (
+        "Moins de 11 titulaires sur la feuille",
+        "Feuille incomplète ou équipe réduite : la composition est à vérifier.",
+    ),
+    "C3": (
+        "Buts sans buteur indiqué sur la feuille",
+        "Ces buts ne sont attribués à personne dans les statistiques individuelles.",
+    ),
+    "C4": (
+        "Match officiel passé sans résultat",
+        "Match reporté, annulé, ou résultat pas encore saisi par la FFF.",
+    ),
+    "F1": (
+        "Données pas mises à jour depuis plus de 8 jours",
+        "Les derniers matchs manquent : relancer la mise à jour.",
+    ),
+    "K1": (
+        "Remplacement ou carton impossible (par exemple un joueur remplacé deux fois)",
+        "Erreur de saisie sur la feuille : les minutes de ce match sont calculées au mieux.",
+    ),
+    "K2": (
+        "Total des minutes de l'équipe incohérent",
+        "Conséquence d'une erreur de feuille : les minutes de ce match sont approximatives "
+        "(quelques minutes d'écart).",
+    ),
+    "K3": (
+        "Joueur entré en jeu dans deux matchs le même jour",
+        "Erreur de feuille probable, ou participation à vérifier.",
+    ),
+    "K4": (
+        "Match joué daté dans le futur",
+        "Erreur de date sur le site de la FFF.",
+    ),
+}
+
+
 def executer_controles(con: sqlite3.Connection, cfg: Config, date_ref: str) -> list[Resultat]:
     params = {
         "ref": date_ref,
@@ -217,8 +289,19 @@ def executer_controles(con: sqlite3.Connection, cfg: Config, date_ref: str) -> l
     resultats = []
     for c in CONTROLES:
         lignes = [dict(r) for r in con.execute(c.sql, params).fetchall()]
+        simple, impact = EXPLICATIONS.get(c.code, (c.titre, c.pourquoi))
         resultats.append(
-            Resultat(c.code, c.dimension, c.titre, c.decision, c.pourquoi, len(lignes), lignes[:8])
+            Resultat(
+                c.code,
+                c.dimension,
+                c.titre,
+                c.decision,
+                c.pourquoi,
+                len(lignes),
+                lignes[:8],
+                simple,
+                impact,
+            )
         )
     return resultats
 

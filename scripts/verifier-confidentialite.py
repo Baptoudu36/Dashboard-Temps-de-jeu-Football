@@ -2,7 +2,7 @@
 
 Compare les noms des joueurs du club présents dans data/raw (local, jamais versionné) avec :
   - les fichiers que git versionnerait (suivis ou non ignorés) ;
-  - la démo publiée sur GitHub Pages (output/demo/index.html, joueurs.csv).
+  - la démo publiée sur GitHub Pages (output/demo/index.html, joueurs.html, joueurs.csv).
 Échec (code 1) si un nom affiché « Prénom N. » réel y figure. Les prénoms seuls sont listés
 pour information, masqués (ex. « b*** »), car un prénom courant peut coïncider par hasard.
 
@@ -41,7 +41,8 @@ def fichiers_publiables() -> list[Path]:
         check=True,
     ).stdout
     chemins = [RACINE / x for x in sortie.splitlines() if x]
-    chemins += [RACINE / "output" / "demo" / n for n in ("index.html", "joueurs.csv")]
+    publies = ("index.html", "joueurs.html", "joueurs.csv")
+    chemins += [RACINE / "output" / "demo" / n for n in publies]
     return [p for p in chemins if p.is_file() and p.suffix not in {".png", ".lock"}]
 
 

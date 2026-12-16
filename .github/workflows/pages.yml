@@ -28,7 +28,7 @@ jobs:
       - name: Préparer le site
         run: |
           mkdir -p site
-          cp output/demo/index.html output/demo/rapport-qualite.md output/demo/joueurs.csv site/
+          cp output/demo/index.html output/demo/joueurs.html output/demo/rapport-qualite.md output/demo/joueurs.csv site/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

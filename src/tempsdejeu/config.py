@@ -14,6 +14,7 @@ CONFIG_DIR = ROOT / "config"
 DATA_DIR = ROOT / "data"
 RAW_DIR = DATA_DIR / "raw"
 OUTPUT_DIR = ROOT / "output"
+ASSETS_DIR = ROOT / "assets"
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,7 @@ class Equipe:
     niveau: int
     championnat: str
     couleur: str
+    court: str = ""
 
 
 @dataclass(frozen=True)
@@ -36,6 +38,7 @@ class Regles:
     brule_regle_dernier_match: bool = True
     avertissements_seuil: int = 3
     avertissements_fenetre_matchs: int = 10
+    suspension_recente_jours: int = 45
     charge_alerte_matchs_7j: int = 2
     charge_alerte_minutes_7j: int = 150
     sous_utilise_feuilles_28j: int = 3
@@ -58,6 +61,7 @@ class Config:
     site: str = "https://epreuves.fff.fr"
     navigateur: str = "chrome"
     pause_secondes: float = 2.5
+    logo: str = ""
     dossier_partage: str = ""
     notification: bool = False
     extra: dict = field(default_factory=dict)
@@ -96,6 +100,7 @@ def load_config(path: Path | None = None, local_path: Path | None = None) -> Con
         site=collecte.get("site", "https://epreuves.fff.fr"),
         navigateur=collecte.get("navigateur", "chrome"),
         pause_secondes=float(collecte.get("pause_secondes", 2.5)),
+        logo=club.get("logo", ""),
         dossier_partage=local.get("partage", {}).get("dossier", ""),
         notification=bool(local.get("notification", {}).get("active", False)),
     )

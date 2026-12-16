@@ -7,42 +7,48 @@ nom_complet = "Football Club STAPS"
 cl_no = "0000"                 # identifiant interne FFF du club
 affiliation = "000000"         # numéro d'affiliation FFF
 slug = "000000-fc-staps"
+logo = "assets/logo-club.png"  # écusson officiel (plateforme FFF « Épreuves »)
 saison = "2026-2027"
 debut_saison = "2026-07-01"
 fin_saison = "2027-06-30"
 
-# Les 4 équipes seniors masculines. niveau 1 = équipe la plus haute (sert aux « joueurs brûlés »).
+# Les 4 équipes seniors masculines. « code » est l'identifiant interne (S1 à S4) ; « nom » et « court »
+# sont les libellés affichés. niveau 1 = équipe la plus haute (sert aux règles de participation).
 [[equipes]]
 code = "S1"
 id = "2026_0000_SEM_1"
-nom = "Seniors 1"
+nom = "Groupe R2"
+court = "R2"
 niveau = 1
 championnat = "Régional 2"
-couleur = "#d28e05"
+couleur = "#b47a00"
 
 [[equipes]]
 code = "S2"
 id = "2026_0000_SEM_2"
-nom = "Seniors 2"
+nom = "Groupe R3"
+court = "R3"
 niveau = 2
 championnat = "Régional 3"
-couleur = "#338ced"
+couleur = "#257de0"
 
 [[equipes]]
 code = "S3"
 id = "2026_0000_SEM_4"
-nom = "Seniors 3"
+nom = "Groupe D1"
+court = "D1"
 niveau = 3
 championnat = "Départemental 1"
-couleur = "#e76624"
+couleur = "#d4581a"
 
 [[equipes]]
 code = "S4"
 id = "2026_0000_SEM_5"
-nom = "Seniors 4"
+nom = "Groupe D3"
+court = "D3"
 niveau = 4
 championnat = "Départemental 3"
-couleur = "#00a888"
+couleur = "#00927a"
 
 # Règles de calcul et d'alerte. Les seuils réglementaires sont INDICATIFS :
 # ils reprennent le principe de l'article 167 des Règlements généraux FFF et le barème
@@ -55,7 +61,8 @@ brule_seuil_matchs = 10             # « plus de 10 rencontres » de championnat
 brule_alerte_a_partir_de = 7        # alerte orange à partir de ce nombre
 brule_regle_dernier_match = true    # entré en jeu lors du dernier match de l'équipe supérieure
 avertissements_seuil = 3            # 3 avertissements...
-avertissements_fenetre_matchs = 10  # ... sur les 10 derniers matchs officiels du joueur
+avertissements_fenetre_matchs = 10  # ... sur les 10 derniers matchs officiels du joueur = suspension
+suspension_recente_jours = 45       # une suspension non purgée plus ancienne n'est plus affichée
 charge_alerte_matchs_7j = 2         # 2 matchs ou plus en 7 jours
 charge_alerte_minutes_7j = 150      # et au moins 150 minutes
 sous_utilise_feuilles_28j = 3       # au moins 3 feuilles de match sur 28 jours...

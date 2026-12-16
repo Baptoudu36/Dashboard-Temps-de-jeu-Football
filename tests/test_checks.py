@@ -68,3 +68,9 @@ def test_decisions_appliquees(con_defauts):
 def test_rapport_markdown(con_defauts, cfg):
     md = rapport_markdown(executer_controles(con_defauts, cfg, DATE_REFERENCE_DEMO), "R", "x")
     assert "| K3 |" in md and "Détail des défauts" in md
+
+
+def test_chaque_controle_a_une_explication_simple():
+    from tempsdejeu.checks import CONTROLES, EXPLICATIONS
+
+    assert {c.code for c in CONTROLES} == set(EXPLICATIONS)
