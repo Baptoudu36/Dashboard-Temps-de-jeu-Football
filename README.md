@@ -4,17 +4,17 @@
 
 Tableaux de bord du **temps de jeu de quatre groupes seniors masculins d'un club de football** : Groupe R2, Groupe R3, Groupe D1 et Groupe D3. Ils sont construits automatiquement à partir des feuilles de match publiées par la FFF.
 
-**Dépôt anonymisé.** Le produit sert un vrai club amateur, mais aucun club réel n'est nommé ici. La démo met en scène un club fictif, le **« FC STAPS »**, avec des joueurs, des adversaires et des résultats inventés. L'identité du vrai club (nom, numéros FFF, écusson) reste sur l'ordinateur du club, dans `config/local.toml`, qui n'est jamais versionné.
+**Dépôt anonymisé.** Le produit sert un vrai club amateur, mais aucun club réel n'est nommé ici. La démo met en scène un club fictif, le **« FC STAPS »**, avec des joueurs, des adversaires et des résultats inventés. L'identité du vrai club (nom, numéros FFF, écusson) reste sur mon Mac personnel, dans `config/local.toml`, qui n'est jamais versionné.
 
 Projet individuel de Baptiste Augros pour le cours *Démarche qualité* (M2, Simon Bastide), en suivant le [guide du cours](https://simide.github.io/quality-approach-guide/fr/).
 
 | | |
 |---|---|
-| **Pour qui** | les coachs des 4 groupes seniors et le responsable sportif ; les joueurs, avec une version qui leur est propre |
-| **Décision aidée** | composer les équipes du week-end : qui peut jouer où, qui manque de temps de jeu, qui est suspendu ou risque de l'être |
-| **Fraîcheur** | mise à jour automatique chaque lundi à 8 h 30, ou à la demande |
+| **Pour qui** | Les coachs de groupes seniors, membres du staff, responsable sportif & joueurs ; les joueurs ont à leurs dispositions une version qui leur est propre |
+| **Décision aidée** | Composer les équipes du week-end : qui peut jouer où, qui manque de temps de jeu, qui est suspendu ou risque de l'être |
+| **Fraîcheur** | Mise à jour automatique chaque lundi à 8 h 30, ou à la demande |
 | **Version livrée** | 1.2.0, étiquette git `v1.2.0` ([release](https://github.com/Baptoudu36/Dashboard-Temps-de-Jeu-Football/releases/tag/v1.2.0), [CHANGELOG](CHANGELOG.md)) |
-| **Limites** | minutes sans temps additionnel, règles de participation et de suspension indicatives, collecte dépendante du site de la FFF : voir [Limites](#limites-et-avertissements) |
+| **Limites** | Minutes sans temps additionnel, règles de participation et de suspension indicatives et à vérifier selon entités de rattachement (District / Ligues / Fédération), collecte dépendante du site de la FFF : voir [Limites](#limites-et-avertissements) |
 
 ## Où trouver chaque attendu du cours
 
