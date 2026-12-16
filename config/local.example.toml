@@ -1,12 +1,48 @@
-# Copier ce fichier en config/local.toml (non versionné) pour des réglages propres à votre ordinateur.
+# Copier ce fichier en config/local.toml (jamais versionné : voir .gitignore) puis le remplir.
+# Il contient tout ce qui est propre au VRAI club et à cet ordinateur. La démo et les tests ne le
+# lisent jamais : aucun vrai club n'apparaît donc dans le dépôt ni dans la démo publiée.
+
+# Identité du vrai club, lue par `tempsdejeu update`, `collect` et `build`.
+# Les numéros se lisent dans l'adresse de la page du club sur https://epreuves.fff.fr :
+#   https://epreuves.fff.fr/competition/club/<slug>/equipe/<id d'équipe>/resultat-calendrier
+#   <slug> = « <affiliation>-<nom-du-club> » ; l'identifiant d'équipe ressemble à « 2026_<cl_no>_SEM_1 ».
+[club]
+nom = ""            # nom court affiché, ex. « AS Exemple »
+nom_complet = ""
+cl_no = ""          # identifiant interne FFF du club (dans l'identifiant d'équipe)
+affiliation = ""    # numéro d'affiliation FFF
+slug = ""
+logo = ""           # écusson du club, rangé dans data/ (non versionné), ex. « data/logo-club.jpg »
+
+# Un bloc par groupe, avec le même « code » que dans config/club.toml.
+[[equipes]]
+code = "S1"
+id = ""
+
+[[equipes]]
+code = "S2"
+id = ""
+
+[[equipes]]
+code = "S3"
+id = ""
+
+[[equipes]]
+code = "S4"
+id = ""
 
 [partage]
 # Dossier où copier les deux tableaux de bord après chaque mise à jour
 # (temps-de-jeu-coachs.html et temps-de-jeu-joueurs.html), par exemple un dossier iCloud Drive
-# ou Google Drive partagé avec le club.
-# Laisser vide pour ne rien copier.
+# ou Google Drive partagé avec le club. Laisser vide pour ne rien copier.
 dossier = ""
 
 [notification]
 # Afficher une notification macOS à la fin de la mise à jour.
 active = true
+
+[confidentialite]
+# Mots qui ne doivent jamais apparaître dans le dépôt ni dans la démo (commune, département,
+# district…), en plus du nom et des numéros du club ci-dessus. Respecte la casse, mots entiers.
+# Contrôlé par : uv run python scripts/verifier-confidentialite.py --historique
+mots = []

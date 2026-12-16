@@ -4,6 +4,8 @@ import hashlib
 import json
 import re
 
+import pytest
+
 from tempsdejeu.cli import main
 from tempsdejeu.config import OUTPUT_DIR
 from tempsdejeu.pipeline import nom_affiche, pseudonyme
@@ -152,7 +154,7 @@ def test_logo_du_club_integre_sans_appel_reseau():
     assert main(["demo", "--quiet"]) == 0
     for nom in ("index.html", "joueurs.html"):
         texte = (OUTPUT_DIR / "demo" / nom).read_text(encoding="utf-8")
-        assert 'class="logo" src="data:image/jpeg;base64,' in texte
+        assert 'class="logo" src="data:image/png;base64,' in texte
         assert "https://" not in re.search(r"<header.*?</header>", texte, re.S)[0]
 
 
@@ -162,3 +164,32 @@ def test_noms_de_groupes_affiches():
     assert [e["court"] for e in donnees["equipes"]] == ["R2", "R3", "D1", "D3"]
     for nom in ("Groupe R2", "Groupe R3", "Groupe D1", "Groupe D3"):
         assert nom in texte
+
+
+def test_demo_n_utilise_jamais_l_identite_du_vrai_club(tmp_path):
+    from tempsdejeu.config import CONFIG_DIR, load_config
+
+    local = tmp_path / "local.toml"
+    local.write_text(
+        '[club]\nnom = "Vrai Club"\nnom_complet = "Vrai Club Complet"\ncl_no = "1234"\n'
+        'affiliation = "987654"\nslug = "987654-vrai-club"\n'
+        + "".join(f'[[equipes]]\ncode = "S{i}"\nid = "2026_1234_SEM_{i}"\n' for i in range(1, 5)),
+        encoding="utf-8",
+    )
+    demo = load_config(CONFIG_DIR / "club.toml", local)
+    reel = load_config(CONFIG_DIR / "club.toml", local, reel=True)
+    assert demo.club_nom == "FC STAPS" and demo.cl_no == "0000"
+    assert reel.club_nom == "Vrai Club" and reel.cl_no == "1234"
+    assert [e.id for e in reel.equipes] == [f"2026_1234_SEM_{i}" for i in range(1, 5)]
+    assert [e.nom for e in reel.equipes] == [e.nom for e in demo.equipes]
+
+
+def test_commandes_reelles_refusent_une_identite_incomplete(tmp_path):
+    from tempsdejeu.config import CONFIG_DIR, IdentiteManquante, load_config
+
+    local = tmp_path / "local.toml"
+    local.write_text('[club]\nnom = "Vrai Club"\n', encoding="utf-8")
+    with pytest.raises(IdentiteManquante, match="cl_no"):
+        load_config(CONFIG_DIR / "club.toml", local, reel=True)
+    with pytest.raises(IdentiteManquante):
+        load_config(CONFIG_DIR / "club.toml", tmp_path / "absent.toml", reel=True)

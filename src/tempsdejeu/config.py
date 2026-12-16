@@ -1,5 +1,12 @@
 """Lecture de la configuration (config/club.toml et config/local.toml facultatif).
 
+- `config/club.toml` (versionné) : règles, groupes, couleurs, et l'identité du club **fictif**
+  de la démonstration (« FC STAPS »).
+- `config/local.toml` (jamais versionné) : l'identité du **vrai** club (nom, numéros FFF,
+  identifiants d'équipes, logo), le dossier partagé et les notifications. Elle n'est lue que
+  par les commandes réelles (`update`, `collect`, `build`) : la démo et les tests ne la voient
+  jamais, si bien qu'aucun vrai club ne peut apparaître dans le dépôt ou la démo publiée.
+
 Tous les chemins sont relatifs à la racine du projet, jamais à la machine.
 """
 
@@ -73,7 +80,36 @@ class Config:
         return next((e for e in self.equipes if e.code == code), None)
 
 
-def load_config(path: Path | None = None, local_path: Path | None = None) -> Config:
+IDENTITE_CLUB = ("nom", "nom_complet", "cl_no", "affiliation", "slug")
+
+
+class IdentiteManquante(ValueError):
+    """La configuration locale ne contient pas l'identité du vrai club."""
+
+
+def _identite_reelle(raw: dict, local: dict) -> tuple[dict, list[dict]]:
+    """Remplace l'identité fictive par celle de config/local.toml (club et équipes)."""
+    club_local = local.get("club", {})
+    manquants = [k for k in IDENTITE_CLUB if not str(club_local.get(k, "")).strip()]
+    equipes_locales = {e.get("code"): e for e in local.get("equipes", [])}
+    codes = [e["code"] for e in raw["equipes"]]
+    sans_id = [c for c in codes if not str(equipes_locales.get(c, {}).get("id", "")).strip()]
+    if manquants or sans_id:
+        raise IdentiteManquante(
+            "identité du vrai club absente de config/local.toml "
+            f"(club : {', '.join(manquants) or 'complet'} ; "
+            f"identifiant d'équipe : {', '.join(sans_id) or 'complet'}). "
+            "Copiez config/local.example.toml en config/local.toml et remplissez-le."
+        )
+    club = {**raw["club"], **club_local}
+    equipes = [{**e, **equipes_locales[e["code"]]} for e in raw["equipes"]]
+    return club, equipes
+
+
+def load_config(
+    path: Path | None = None, local_path: Path | None = None, reel: bool = False
+) -> Config:
+    """Configuration de la démo (par défaut) ou du vrai club (`reel=True`)."""
     path = path or CONFIG_DIR / "club.toml"
     local_path = local_path or CONFIG_DIR / "local.toml"
     with path.open("rb") as f:
@@ -83,8 +119,8 @@ def load_config(path: Path | None = None, local_path: Path | None = None) -> Con
         with local_path.open("rb") as f:
             local = tomllib.load(f)
 
-    club = raw["club"]
-    equipes = tuple(sorted((Equipe(**e) for e in raw["equipes"]), key=lambda e: e.niveau))
+    club, equipes_brutes = _identite_reelle(raw, local) if reel else (raw["club"], raw["equipes"])
+    equipes = tuple(sorted((Equipe(**e) for e in equipes_brutes), key=lambda e: e.niveau))
     collecte = raw.get("collecte", {})
     return Config(
         club_nom=club["nom"],

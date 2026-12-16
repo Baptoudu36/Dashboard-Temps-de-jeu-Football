@@ -164,7 +164,7 @@ function blocParGroupe(s) {
 function ficheMatch(mi) {
   const m = M[mi], ps = (P_M.get(mi) || []).slice().sort((a, b) => b.tit - a.tit || b.min - a.min || a.num - b.num);
   const c = EQX[m.eq]?.couleur || "#888";
-  const titre = `${grp(m.eq)} ${m.dom ? "FC STAPS – " + esc(m.adv) : esc(m.adv) + " – FC STAPS"}`;
+  const titre = `${grp(m.eq)} ${m.dom ? esc(D.meta.club) + " – " + esc(m.adv) : esc(m.adv) + " – " + esc(D.meta.club)}`;
   let html = `<p class="muted">${fdate(m.d)} ${m.h ? "· " + esc(m.h) : ""} · ${esc(m.cn || m.ct)}</p>
     <p style="font-size:26px;font-weight:800;margin:4px 0 14px">${resPill(m)} ${!joue(m) ? "–" : m.dom ? score(m) : `${m.bc} – ${m.bp}`}</p>`;
   if (!m.f) {
@@ -177,7 +177,7 @@ function ficheMatch(mi) {
       return `<span class="chip" data-j="${p.ji}" style="justify-self:start">${p.num ? `<b class="num">${p.num}</b> ` : ""}${esc(J[p.ji])}</span><div class="track" data-tip="${p.tit ? "Titulaire" : p.part ? "Entré en jeu" : "Non entré"} · ${p.min} min">${trs}</div><span class="num r">${p.part ? p.min + "'" : "–"}</span>`;
     }).join("");
     html += `<section><h2>Temps de jeu</h2><p class="hint">Barre = présence sur le terrain, de la 1re à la ${m.du}e minute.</p><div class="gantt">${lignes}</div></section>`;
-    if (evx) html += `<section><h2>Faits de match (FC STAPS)</h2><ul class="insights">${evx}</ul></section>`;
+    if (evx) html += `<section><h2>Faits de match (${esc(D.meta.club)})</h2><ul class="insights">${evx}</ul></section>`;
   }
   if (m.url && m.j) html += `<p class="small"><a href="${esc(m.url)}" target="_blank" rel="noopener">Voir la feuille sur le site de la FFF ↗</a></p>`;
   ouvrir(titre, html);

@@ -1,8 +1,9 @@
 """Point d'entrée unique : `uv run tempsdejeu <commande>`.
 
 Commandes :
-  demo     saison fictive -> output/demo/ (aucun navigateur, aucune donnée personnelle)
-  update   collecte FFF + construction -> output/ (version coachs, avec les noms)
+  demo     saison fictive du « FC STAPS » -> output/demo/ (aucun navigateur, aucune donnée
+           personnelle, aucun vrai club)
+  update   collecte FFF + construction -> output/ (vrai club, identité lue dans config/local.toml)
   collect  collecte seule
   build    construction seule à partir de data/raw
 Conventions : le rapport qualité va sur la sortie standard, les messages sur l'erreur standard ;
@@ -20,7 +21,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 from .checks import executer_controles, rapport_markdown
-from .config import DATA_DIR, OUTPUT_DIR, RAW_DIR, Config, load_config
+from .config import DATA_DIR, OUTPUT_DIR, RAW_DIR, Config, IdentiteManquante, load_config
 from .dashboard import construire_payload, ecrire_csv_joueurs, ecrire_dashboard
 from .pipeline import charger_sel, construire_base
 from .rules import toutes_les_alertes
@@ -113,7 +114,7 @@ def notifier(cfg: Config, message: str) -> None:
             [
                 "osascript",
                 "-e",
-                f'display notification "{message}" with title "Temps de jeu FC STAPS"',
+                f'display notification "{message}" with title "Temps de jeu {cfg.club_nom}"',
             ],
             check=False,
         )
@@ -146,7 +147,11 @@ def main(argv: list[str] | None = None) -> int:
     for flux in (sys.stdout, sys.stderr):
         if hasattr(flux, "reconfigure"):
             flux.reconfigure(encoding="utf-8")
-    cfg = load_config()
+    try:
+        cfg = load_config(reel=args.commande != "demo")
+    except IdentiteManquante as exc:
+        info(f"ERREUR : {exc}")
+        return 2
 
     try:
         if args.commande == "demo":

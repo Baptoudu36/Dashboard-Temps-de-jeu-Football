@@ -240,7 +240,7 @@ def _match(
     adv = rng.choice(ADVERSAIRES) + ("" if eq.niveau <= 2 else f" {rng.choice([2, 3])}")
     club = {
         "clNo": cfg.cl_no,
-        "nomAbr": f"FC STAPS {eq.niveau}".replace(" 1", ""),
+        "nomAbr": f"{cfg.club_nom.upper()} {eq.niveau}".replace(" 1", ""),
         "equipeId": eq.id,
         "buts": None,
         "tirBut": 0,

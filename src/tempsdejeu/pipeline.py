@@ -84,7 +84,8 @@ def lire_brut(raw_dir: Path) -> tuple[list[dict], dict[int, dict], dict]:
     cal_path = raw_dir / "calendrier.json"
     if not cal_path.exists():
         raise FileNotFoundError(
-            f"{cal_path} introuvable : lancez d'abord `uv run tempsdejeu update` (ou `tempsdejeu demo`)."
+            f"{cal_path} introuvable : lancez d'abord `uv run tempsdejeu update` "
+            "(ou `tempsdejeu demo`)."
         )
     calendrier = json.loads(cal_path.read_text(encoding="utf-8"))
     details: dict[int, dict] = {}

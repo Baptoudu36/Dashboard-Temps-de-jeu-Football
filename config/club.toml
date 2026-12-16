@@ -1,19 +1,24 @@
-# Configuration du produit « Temps de jeu FC STAPS ».
+# Configuration du produit « Temps de jeu ».
 # Tout ce qui est propre au club, à la saison ou au règlement est ici, pas dans le code.
+#
+# L'identité ci-dessous est celle du club FICTIF de la démonstration (« FC STAPS ») : les numéros
+# sont des valeurs factices. L'identité du vrai club (nom, numéros FFF, identifiants d'équipes,
+# logo) se met dans config/local.toml, jamais versionné (modèle : config/local.example.toml).
 
 [club]
 nom = "FC STAPS"
-nom_complet = "Football Club STAPS"
-cl_no = "0000"                 # identifiant interne FFF du club
-affiliation = "000000"         # numéro d'affiliation FFF
-slug = "000000-fc-staps"
-logo = "assets/logo-club.png"  # écusson officiel (plateforme FFF « Épreuves »)
+nom_complet = "Football Club STAPS (club fictif de démonstration)"
+cl_no = "0000"                 # factice ; vrai identifiant interne FFF : config/local.toml
+affiliation = "000000"         # factice ; vrai numéro d'affiliation : config/local.toml
+slug = "000000-fc-staps"       # factice
+logo = "assets/logo-club.png"  # écusson dessiné pour la démo
 saison = "2026-2027"
 debut_saison = "2026-07-01"
 fin_saison = "2027-06-30"
 
 # Les 4 équipes seniors masculines. « code » est l'identifiant interne (S1 à S4) ; « nom » et « court »
 # sont les libellés affichés. niveau 1 = équipe la plus haute (sert aux règles de participation).
+# « id » est factice ici ; les vrais identifiants d'équipes FFF vont dans config/local.toml.
 [[equipes]]
 code = "S1"
 id = "2026_0000_SEM_1"
@@ -52,11 +57,11 @@ couleur = "#00927a"
 
 # Règles de calcul et d'alerte. Les seuils réglementaires sont INDICATIFS :
 # ils reprennent le principe de l'article 167 des Règlements généraux FFF et le barème
-# disciplinaire usuel, à valider avec les règlements 2026-2027 du District et de la Ligue.
+# disciplinaire usuel, à valider avec les règlements 2026-2027 du District et de la Ligue du club.
 [regles]
 duree_match = 90                    # minutes, football à 11 seniors
 duree_prolongation = 30             # ajoutée si la feuille indique une prolongation
-carton_blanc_minutes = 10           # exclusion temporaire (appliquée en seniors dans le District)
+carton_blanc_minutes = 10           # exclusion temporaire (si le District l'applique en seniors)
 brule_seuil_matchs = 10             # « plus de 10 rencontres » de championnat en équipe supérieure
 brule_alerte_a_partir_de = 7        # alerte orange à partir de ce nombre
 brule_regle_dernier_match = true    # entré en jeu lors du dernier match de l'équipe supérieure
