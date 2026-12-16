@@ -30,6 +30,7 @@
 | 16/12/2026 | Chaque contrôle qualité expliqué en langage courant (« ce qui manque », « ce que ça change ») dans l'onglet Données | L'onglet Qualité, avec ses codes et ses dimensions, n'était pas compréhensible par un coach. Les codes restent dans `rapport-qualite.md` pour le correcteur. | Baptiste |
 | 16/12/2026 | Écusson officiel du club, copié depuis l'image affichée par la plateforme FFF, au lieu du logo redessiné | Le logo synthétique ne ressemblait pas à celui du club. Image intégrée dans la page (pas d'appel réseau). | Baptiste |
 | 16/12/2026 | Deuxième tableau de bord, pour les joueurs : « Mes stats », les groupes, le club | Demande du commanditaire. Organisation différente : le joueur cherche **sa** saison d'abord. Sans les alertes de coach (peu de temps de jeu, règles de participation) ni la qualité des données, pour ne pas exposer de jugement sur un joueur aux autres. | Baptiste |
+| 16/12/2026 | Dans la version joueurs, chacun voit aussi les matchs, buts et minutes des autres | Ces informations figurent déjà sur les feuilles de match publiques de la FFF ; les classements de buteurs et des plus présents font partie de la vie du groupe. Restent réservés aux coachs : peu de temps de jeu, charge, règles de participation. Pas de classement des cartons. | Baptiste |
 
 ## Usage de l'IA (Claude, assistant de code)
 
