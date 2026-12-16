@@ -17,8 +17,12 @@ const OFF = m => m.ct === "Championnat" || m.ct === "Coupe";
 const JOURS = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
 const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const dt = s => new Date(s + "T12:00:00");
-const fdate = s => { const d = dt(s); return `${JOURS[d.getDay()]} ${d.getDate()} ${MOIS[d.getMonth()]}`; };
-const fcourt = s => { const d = dt(s); return `${d.getDate()}/${String(d.getMonth() + 1).padStart(2, "0")}`; };
+// saison « 2026-2027 » : du 1er juillet 2026 au 30 juin 2027 ; une date hors saison (erreur de
+// saisie, contrôle K4) est affichée avec son année pour ne pas passer pour une date de la saison
+const [AN1, AN2] = META.saison.split("-");
+const horsSaison = s => s < `${AN1}-07-01` || s > `${AN2}-06-30`;
+const fdate = s => { const d = dt(s); return `${JOURS[d.getDay()]} ${d.getDate()} ${MOIS[d.getMonth()]}${horsSaison(s) ? " " + d.getFullYear() : ""}`; };
+const fcourt = s => { const d = dt(s); return `${d.getDate()}/${String(d.getMonth() + 1).padStart(2, "0")}${horsSaison(s) ? "/" + d.getFullYear() : ""}`; };
 const jours = (a, b) => Math.round((dt(b) - dt(a)) / 864e5);
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
 const plur = (n, s, p) => `${n} ${n > 1 ? (p || s + "s") : s}`;
@@ -48,7 +52,8 @@ function statsJoueur(ji, code = null) {
     if (!OFF(m) || (code && m.eq !== code)) continue;
     s.f++; s.mj += p.part; s.tit += p.tit; s.ent += (!p.tit && p.part) ? 1 : 0; s.banc += p.part ? 0 : 1;
     s.min += p.min; s.b += p.b; s.cj += p.cj; s.cr += p.cr; s.cb += p.cb; s.dispo += m.du;
-    if (p.part && (!s.last || m.d > s.last)) s.last = m.d;
+    // dernier match joué : jamais une date postérieure au jour de la mise à jour (erreur de date, K4)
+    if (p.part && m.d <= REF && (!s.last || m.d > s.last)) s.last = m.d;
     s.nums[p.num] = (s.nums[p.num] || 0) + 1;
     const g = s.parGroupe[m.eq] || (s.parGroupe[m.eq] = {mj: 0, min: 0, tit: 0, f: 0});
     g.f++; g.mj += p.part; g.min += p.min; g.tit += p.tit;
