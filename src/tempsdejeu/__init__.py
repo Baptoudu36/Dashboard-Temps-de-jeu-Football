@@ -4,4 +4,4 @@ Chaîne de traitement : collecte (feuilles de match publiques FFF) -> données b
 -> tables SQLite -> contrôles qualité -> tableau de bord HTML autonome pour les coachs.
 """
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"

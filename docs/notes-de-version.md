@@ -1,3 +1,3 @@
-Tableau de bord du temps de jeu des 4 groupes seniors du FC STAPS (version coachs et version joueurs), à partir des feuilles de match FFF ; démo sur une saison fictive.
-Nouveau en 1.1.0 : une page par groupe, version joueurs, écusson officiel, suspension après 3 avertissements en 10 matchs, contrôles qualité expliqués simplement.
+Tableau de bord du temps de jeu des 4 groupes seniors d'un club de football amateur (version coachs et version joueurs), à partir des feuilles de match FFF ; dépôt anonymisé, démo sur le club fictif « FC STAPS ».
+Nouveau en 1.2.0 : identité du vrai club hors du dépôt (config locale), règle du dernier match corrigée quand le groupe supérieur joue la veille, calendrier fictif aller-retour, affichage corrigé sur téléphone et pour les dates erronées.
 Limites connues : temps additionnel non compté, règles de participation et de suspension indicatives, collecte dépendante de la structure du site de la FFF.

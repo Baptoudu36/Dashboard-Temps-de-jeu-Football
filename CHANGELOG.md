@@ -2,6 +2,21 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions [SemVer](https://semver.org/lang/fr/).
 
+## [1.2.0] · 2026-12-16
+
+Revue complète du projet avant la restitution (voir le journal de méthode, 16/12/2026).
+
+### Modifié
+- **Dépôt anonymisé** : aucun club réel n'est nommé (ni nom, ni numéros FFF, ni commune, ni écusson), y compris dans l'historique, réécrit. La démo met en scène le club fictif « FC STAPS », avec un écusson dessiné. Paquet et commande renommés `tempsdejeu`.
+- Identité du vrai club déplacée dans `config/local.toml` (non versionné), lue seulement par `update`, `collect` et `build` ; ces commandes s'arrêtent si elle est incomplète.
+- Saison fictive : une poule de 12 équipes imaginaires par groupe, calendrier aller-retour de 22 journées (avant : adversaire tiré au hasard à chaque match).
+- `verifier-confidentialite.py` cherche aussi l'identité du vrai club dans les fichiers, la démo, tous les commits et leurs messages.
+
+### Corrigé
+- Règle du dernier match : quand le groupe supérieur joue la veille (R2 le samedi, R3 le dimanche), le tableau listait les joueurs de son match précédent ; il indique désormais que ce sont ceux du match à venir.
+- « il y a -322 j » pour un match daté dans le futur (défaut K4) ; une date hors saison s'affiche avec son année.
+- Badge « DÉMO » et date des données masqués sur téléphone.
+
 ## [1.1.0] · 2026-12-16
 
 Retours de l'utilisateur après la première version (voir le journal de méthode, 16/12/2026).

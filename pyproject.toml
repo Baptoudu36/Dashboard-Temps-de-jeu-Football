@@ -1,6 +1,6 @@
 [project]
 name = "tempsdejeu"
-version = "1.1.0"
+version = "1.2.0"
 description = "Temps de jeu des équipes seniors d'un club amateur : collecte des feuilles de match FFF, contrôles qualité et tableau de bord pour les coachs."
 readme = "README.md"
 license = "MIT"
