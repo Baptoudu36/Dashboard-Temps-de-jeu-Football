@@ -1,8 +1,9 @@
 # Copier ce fichier en config/local.toml (non versionné) pour des réglages propres à votre ordinateur.
 
 [partage]
-# Dossier où copier le tableau de bord des coachs après chaque mise à jour
-# (par exemple un dossier iCloud Drive ou Google Drive partagé avec les coachs).
+# Dossier où copier les deux tableaux de bord après chaque mise à jour
+# (temps-de-jeu-coachs.html et temps-de-jeu-joueurs.html), par exemple un dossier iCloud Drive
+# ou Google Drive partagé avec le club.
 # Laisser vide pour ne rien copier.
 dossier = ""
 
