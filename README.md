@@ -1,6 +1,6 @@
-# Temps de jeu · FC STAPS
+# Temps de jeu · Club de Football
 
-Tableaux de bord du **temps de jeu des quatre groupes seniors masculins du FC STAPS** : Groupe R2, Groupe R3, Groupe D1 et Groupe D3. Ils sont construits automatiquement à partir des feuilles de match publiées par la FFF.
+Tableaux de bord du **temps de jeu de quatre groupes seniors masculins d'un club de football** : Groupe R2, Groupe R3, Groupe D1 et Groupe D3. Ils sont construits automatiquement à partir des feuilles de match publiées par la FFF.
 
 Projet réalisé pour le cours *Démarche qualité* (M2, Simon Bastide), en suivant le [guide du cours](https://simide.github.io/quality-approach-guide/fr/).
 
@@ -31,7 +31,7 @@ Le même programme produit deux jeux de tableaux de bord :
 | **Vrais tableaux de bord** | les vrais joueurs du club (« Prénom N. »), saison 2026-2027 | sur l'ordinateur du club : `output/dashboard-coachs.html` et `output/dashboard-joueurs.html`, après `uv run tempsdejeu update`, puis copiés dans le dossier partagé avec les coachs. **Jamais dans ce dépôt.** |
 | **Démo** | une saison **fictive** (joueurs, adversaires et résultats inventés), même code, mêmes pages | en ligne : [version coachs](https://baptoudu36.github.io/Dashboard-Temps-de-Jeu-Football/) · [version joueurs](https://baptoudu36.github.io/Dashboard-Temps-de-Jeu-Football/joueurs.html) · [rapport qualité](https://baptoudu36.github.io/Dashboard-Temps-de-Jeu-Football/rapport-qualite.md) ; ou en local dans `output/demo/` après `uv run tempsdejeu demo` |
 
-**Pourquoi les vrais tableaux ne sont pas ici.** Les noms des joueurs, même réduits à « Prénom N. », sont des données personnelles. Le cours interdit toute donnée personnelle dans un dépôt public et dans son historique, et le RGPD impose de limiter leur diffusion aux personnes concernées (les coachs et les joueurs du club). Le dossier `output/` est donc exclu de git. Les vrais tableaux de bord sont présentés en direct lors de la restitution et transmis à l'enseignant en pièce jointe, hors du dépôt.
+**Pourquoi les vrais tableaux ne sont pas ici.** Les noms des joueurs, même réduits à « Prénom N. », sont des données personnelles. Le cours interdit toute donnée personnelle dans un dépôt public et dans son historique, et le RGPD impose de limiter leur diffusion aux personnes concernées (les coachs et les joueurs du club). Le dossier `output/` est donc exclu de git. Les vrais tableaux de bord peuvent être présentés à la demande en direct lors de la restitution du projet et transmis à l'enseignant en pièce jointe, en dehors du dépôt.
 
 ![Version coachs : page du Groupe D1 (démo, données fictives)](docs/apercu.png)
 
