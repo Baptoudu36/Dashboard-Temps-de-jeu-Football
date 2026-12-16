@@ -2,31 +2,44 @@
 
 Tableaux de bord du **temps de jeu des quatre groupes seniors masculins du FC STAPS** : Groupe R2, Groupe R3, Groupe D1 et Groupe D3. Ils sont construits automatiquement à partir des feuilles de match publiées par la FFF.
 
-Deux versions sont produites à chaque mise à jour :
-
-- **coachs** : une page par groupe (bilan, effectif et part du temps de jeu de chaque joueur, ses 5 derniers matchs, rotation, matchs) et une page club. En tête, les situations à regarder avant le prochain match :
-  - joueurs suspendus (3 avertissements en 10 matchs, ou carton rouge) ou à 1 carton de la suspension ;
-  - joueurs qui ne peuvent pas descendre au prochain match (règle du dernier match) ;
-  - joueurs bloqués ou bientôt bloqués dans un groupe inférieur (principe de l'art. 167 des Règlements généraux FFF) ;
-  - peu de temps de jeu, beaucoup de matchs.
-- **joueurs** : « Mes stats » (chacun choisit son nom : matchs, titularisations, minutes, buts, cartons, parcours par groupe), les résultats et buteurs de chaque groupe, les chiffres du club. Sans les alertes réservées aux coachs ni l'onglet sur la qualité des données.
-
 Projet réalisé pour le cours *Démarche qualité* (M2, Simon Bastide), en suivant le [guide du cours](https://simide.github.io/quality-approach-guide/fr/).
 
 | | |
 |---|---|
-| **Pour qui** | les coachs des 4 groupes seniors et le responsable sportif ; les joueurs (version joueurs) |
-| **Décision aidée** | composer les équipes du week-end : qui peut jouer où, qui manque de temps de jeu, qui risque une suspension |
+| **Pour qui** | les coachs des 4 groupes seniors et le responsable sportif ; les joueurs, avec une version qui leur est propre |
+| **Décision aidée** | composer les équipes du week-end : qui peut jouer où, qui manque de temps de jeu, qui est suspendu ou risque de l'être |
 | **Fraîcheur** | mise à jour automatique chaque lundi à 8 h 30, ou à la demande |
-| **Démo en ligne** | [version coachs](https://baptoudu36.github.io/Dashboard-Temps-de-Jeu-Football/) · [version joueurs](https://baptoudu36.github.io/Dashboard-Temps-de-Jeu-Football/joueurs.html) · [rapport qualité](https://baptoudu36.github.io/Dashboard-Temps-de-Jeu-Football/rapport-qualite.md), à partir d'une saison **fictive** (voir plus bas) |
+| **Version livrée** | 1.1.0 (voir [CHANGELOG](CHANGELOG.md)) |
 
-![Version coachs : page du Groupe D1 (données fictives)](docs/apercu.png)
+## Les deux tableaux de bord
 
-![Version joueurs : « Mes stats » (données fictives)](docs/apercu-joueurs.png)
+- **Version coachs** : une page Club, une page par groupe et une page Données. Chaque page de groupe donne le bilan, les situations à regarder avant le prochain match, quelques constats calculés et l'effectif avec la part du temps de jeu de chaque joueur et ses 5 derniers matchs. Les situations signalées sont :
+  - joueurs suspendus (3 avertissements en 10 matchs officiels, ou carton rouge) ou à 1 carton de la suspension ;
+  - joueurs qui ne peuvent pas descendre au prochain match (règle du dernier match) ;
+  - joueurs bloqués ou bientôt bloqués dans un groupe inférieur (principe de l'art. 167 des Règlements généraux FFF) ;
+  - peu de temps de jeu, beaucoup de matchs.
+- **Version joueurs** : « Mes stats » (chacun choisit son nom : matchs, titularisations, minutes, buts, cartons, parcours par groupe), les résultats et buteurs de chaque groupe, les chiffres du club. Sans les alertes réservées aux coachs ni la page Données.
 
-## Lancer la démonstration (aucune donnée personnelle)
+Chaque tableau de bord est **un seul fichier HTML** autonome (données, style, logo compris) : il s'ouvre dans un navigateur, sans serveur ni connexion.
 
-Prérequis : [git](https://git-scm.com/downloads) et [uv](https://docs.astral.sh/uv/getting-started/installation/), qui installe lui-même Python 3.12.
+## Où trouver les tableaux de bord : vraies données et démo
+
+Le même programme produit deux jeux de tableaux de bord :
+
+| | Données | Où les voir |
+|---|---|---|
+| **Vrais tableaux de bord** | les vrais joueurs du club (« Prénom N. »), saison 2026-2027 | sur l'ordinateur du club : `output/dashboard-coachs.html` et `output/dashboard-joueurs.html`, après `uv run tempsdejeu update`, puis copiés dans le dossier partagé avec les coachs. **Jamais dans ce dépôt.** |
+| **Démo** | une saison **fictive** (joueurs, adversaires et résultats inventés), même code, mêmes pages | en ligne : [version coachs](https://baptoudu36.github.io/Dashboard-Temps-de-Jeu-Football/) · [version joueurs](https://baptoudu36.github.io/Dashboard-Temps-de-Jeu-Football/joueurs.html) · [rapport qualité](https://baptoudu36.github.io/Dashboard-Temps-de-Jeu-Football/rapport-qualite.md) ; ou en local dans `output/demo/` après `uv run tempsdejeu demo` |
+
+**Pourquoi les vrais tableaux ne sont pas ici.** Les noms des joueurs, même réduits à « Prénom N. », sont des données personnelles. Le cours interdit toute donnée personnelle dans un dépôt public et dans son historique, et le RGPD impose de limiter leur diffusion aux personnes concernées (les coachs et les joueurs du club). Le dossier `output/` est donc exclu de git. Les vrais tableaux de bord sont présentés en direct lors de la restitution et transmis à l'enseignant en pièce jointe, hors du dépôt.
+
+![Version coachs : page du Groupe D1 (démo, données fictives)](docs/apercu.png)
+
+![Version joueurs : « Mes stats » (démo, données fictives)](docs/apercu-joueurs.png)
+
+## Relancer le projet (démo, environ 2 minutes)
+
+Prérequis : [git](https://git-scm.com/downloads) et [uv](https://docs.astral.sh/uv/getting-started/installation/), qui installe lui-même Python 3.12. Ni Chrome ni connexion au site de la FFF ne sont nécessaires.
 
 ```bash
 git clone https://github.com/Baptoudu36/Dashboard-Temps-de-Jeu-Football.git
@@ -35,31 +48,32 @@ uv sync --locked
 uv run tempsdejeu demo
 ```
 
-Ouvrez ensuite `output/demo/index.html` (version coachs) et `output/demo/joueurs.html` (version joueurs) dans un navigateur.
+Résultat attendu :
 
-La démonstration génère une saison **fictive mais réaliste** (graine fixe : le résultat est identique à chaque exécution), avec des joueurs et des adversaires inventés. Un défaut est injecté exprès pour chaque contrôle qualité : le rapport affiché dans le terminal montre que chaque contrôle le détecte.
+- le terminal affiche le rapport des 15 contrôles qualité : chaque contrôle trouve le défaut injecté exprès pour lui ;
+- le dossier `output/demo/` contient `index.html` (version coachs), `joueurs.html` (version joueurs), `rapport-qualite.md`, `joueurs.csv` (ouvrable dans Excel) et `demo.sqlite`. Ouvrez les deux fichiers HTML dans un navigateur.
+
+La saison fictive est générée avec une graine fixe : deux exécutions donnent exactement les mêmes fichiers.
 
 | Commande | Effet |
 |---|---|
-| `uv run tempsdejeu demo` | saison fictive avec défauts injectés → `output/demo/` |
+| `uv run tempsdejeu demo` | saison fictive avec un défaut injecté par contrôle → `output/demo/` |
 | `uv run tempsdejeu demo --sans-defauts --strict` | saison fictive propre ; code de sortie 1 si un contrôle échoue |
 | `uv run pytest` | 54 tests (calcul des minutes, contrôles, règles, collecte, chaîne complète, versions coachs et joueurs) |
 | `uv run ruff check . && uv run ruff format --check .` | style du code |
 
-Les sorties : `index.html` et `joueurs.html` (tableaux de bord autonomes, un seul fichier chacun, logo compris), `rapport-qualite.md`, `joueurs.csv` (ouvrable dans Excel) et `demo.sqlite`.
-
 > **Chemin contenant « : »**. uv refuse un dossier de projet dont le chemin contient deux-points (par exemple `Master 2 - 2026 : 2027`). Dans ce cas, placez l'environnement ailleurs avant toute commande :
 > `export UV_PROJECT_ENVIRONMENT="$HOME/.venvs/temps-de-jeu"`
 
-## Utilisation réelle
+## Utilisation réelle (ordinateur du club)
 
 ```bash
-uv run tempsdejeu update          # collecte FFF + construction → output/dashboard-coachs.html et dashboard-joueurs.html
+uv run tempsdejeu update            # collecte FFF + construction → output/dashboard-coachs.html et output/dashboard-joueurs.html
 uv run tempsdejeu update --refresh  # relit toutes les feuilles de match, pas seulement les récentes
-uv run tempsdejeu build           # reconstruit sans recollecter (à partir de data/raw)
+uv run tempsdejeu build             # reconstruit sans recollecter (à partir de data/raw)
 ```
 
-`update` ouvre une fenêtre **Google Chrome** visible : le site de la FFF refuse les navigateurs sans fenêtre. Le programme parcourt alors le calendrier de chaque équipe mois par mois et lit les feuilles de match. Il faut compter 3 à 5 minutes la première fois, puis moins d'une minute, car seules les feuilles récentes sont relues. Si Chrome n'est pas installé, mettez `navigateur = "chromium"` dans `config/club.toml` et lancez `uv run playwright install chromium`.
+`update` ouvre une fenêtre **Google Chrome** visible : le site de la FFF refuse les navigateurs sans fenêtre. Le programme parcourt le calendrier de chaque équipe mois par mois et lit les feuilles de match. Il faut compter 3 à 5 minutes la première fois, puis moins d'une minute, car seules les feuilles récentes sont relues. Si Chrome n'est pas installé, mettez `navigateur = "chromium"` dans `config/club.toml` et lancez `uv run playwright install chromium`.
 
 **Mise à jour automatique chaque lundi** (macOS) :
 
@@ -67,31 +81,58 @@ uv run tempsdejeu build           # reconstruit sans recollecter (à partir de d
 ./scripts/planifier-lundi.sh install   # aussi : status, now, uninstall
 ```
 
-Une notification macOS indique ensuite le résultat de chaque mise à jour. Pour copier automatiquement les deux tableaux de bord dans un dossier partagé (iCloud Drive, Google Drive…), copiez `config/local.example.toml` en `config/local.toml` et indiquez le dossier : ils y sont déposés sous les noms `temps-de-jeu-coachs.html` et `temps-de-jeu-joueurs.html`. Partagez le premier avec les coachs seulement.
+Une notification macOS indique le résultat de chaque mise à jour. Pour copier automatiquement les deux tableaux de bord dans un dossier partagé (iCloud Drive, Google Drive…), copiez `config/local.example.toml` en `config/local.toml` et indiquez le dossier : ils y sont déposés sous les noms `temps-de-jeu-coachs.html` et `temps-de-jeu-joueurs.html`. Partagez le premier avec les coachs seulement.
 
-Les données réelles restent **sur l'ordinateur** : `data/` (feuilles brutes, sel de pseudonymisation) et `output/` sont exclus de git. Avant chaque commit ou publication, la commande suivante vérifie qu'aucun nom de vrai joueur n'apparaît dans les fichiers versionnés ni dans la démo :
+Avant chaque commit ou publication, cette commande vérifie qu'aucun vrai joueur n'apparaît dans les fichiers versionnés, dans la démo ni dans aucun commit passé :
 
 ```bash
 uv run python scripts/verifier-confidentialite.py --historique
 ```
 
-L'option `--historique` parcourt aussi tous les commits passés : le dépôt doit être propre dans son historique, pas seulement dans sa dernière version.
-
-## Comment c'est fait
+## Architecture
 
 ```text
-epreuves.fff.fr ──(Playwright, Chrome visible)──> data/raw/*.json  (minimisé : seule la composition du club est gardée)
-      └─> pipeline.py : tables de travail -> calcul des minutes (minutes.py) -> tables finales SQLite
-      └─> checks.py   : 15 contrôles SQL (unicité, exactitude, complétude, fraîcheur, cohérence)
-      └─> rules.py    : alertes (groupes bloqués, dernier match, suspensions, charge)
-      └─> dashboard.py + templates/ (coachs.html.j2, joueurs.html.j2, _core.js, _style.css) -> deux fichiers HTML autonomes
+.
+├── src/tempsdejeu/                    le programme (commande `tempsdejeu`)
+│   ├── cli.py                    commandes demo, update, collect, build
+│   ├── collect.py                collecte des calendriers et feuilles de match (Playwright), minimisation à la source
+│   ├── minutes.py                calcul des minutes jouées à partir des événements d'un match
+│   ├── pipeline.py               JSON bruts → base SQLite (tables de travail, puis tables finales), pseudonymes
+│   ├── checks.py                 15 contrôles qualité en SQL et rapport Markdown
+│   ├── rules.py                  situations signalées aux coachs (suspensions, dernier match, groupes bloqués, charge)
+│   ├── dashboard.py              données des pages, version joueurs filtrée, logo intégré, export CSV
+│   ├── synthetic.py              saison fictive de la démo, avec un défaut injecté par contrôle
+│   └── templates/                pages HTML : coachs.html.j2, joueurs.html.j2, socle commun _core.js et _style.css
+├── config/
+│   ├── club.toml                 club, groupes (nom, niveau, couleur), seuils des règles, logo
+│   └── local.example.toml        modèle des réglages propres à un ordinateur (dossier partagé)
+├── assets/logo-club.png      écusson officiel du club
+├── tests/                        54 tests pytest
+├── scripts/
+│   ├── planifier-lundi.sh        mise à jour automatique du lundi (launchd, macOS)
+│   └── verifier-confidentialite.py   aucun vrai joueur dans le dépôt, la démo ni l'historique
+├── docs/                         fiche produit, dictionnaire de données, règles métier, journal de méthode, notes de version, aperçus
+├── .github/workflows/            ci.yml (tests et contrôles sur Linux, Windows, macOS) ; pages.yml (démo en ligne)
+├── pyproject.toml, uv.lock       dépendances, versions exactes figées
+│
+├── data/      (non versionné)    feuilles de match brutes réelles, sel de pseudonymisation
+└── output/    (non versionné)    vrais tableaux de bord, base réelle, rapport ; output/demo/ pour la démo
 ```
 
-- **Minutes jouées** : chaque titulaire entre à la minute 0. Un remplacement fait sortir un joueur et en fait entrer un autre ; un carton rouge sort le joueur définitivement ; un carton blanc l'exclut 10 minutes. Un match dure 90 minutes, plus 30 en cas de prolongation. Le temps additionnel n'est pas compté : la FFF ne le publie pas de façon fiable. Les cas impossibles (sortie d'un joueur absent…) sont journalisés et contrôlés (K1).
-- **Contrôles** : une requête SQL par contrôle, qui renvoie les lignes en défaut (zéro ligne = succès). Chaque défaut a une décision documentée : corrigé, exclu ou signalé. Le résultat est visible dans le terminal, dans `rapport-qualite.md` et dans l'onglet *Données* de la version coachs, rédigé en langage courant (ce qui manque, et ce que ça change pour les chiffres).
-- **Statistiques** : calculées sur les matchs officiels (championnat et coupes). Les amicaux figurent dans les résultats mais la FFF ne publie pas leurs feuilles : c'est normal, ils ne comptent pas dans le temps de jeu.
-- **Réglages** : tout ce qui est propre au club, à la saison ou au règlement se trouve dans `config/club.toml` (groupes, seuils, couleurs, logo), pas dans le code.
-- **Logo** : écusson officiel du club, tel que publié sur la plateforme FFF « Épreuves » (`assets/logo-club.png`), intégré dans les pages : aucun appel réseau à l'ouverture.
+Chaîne de traitement, identique pour les vraies données et pour la démo :
+
+```text
+epreuves.fff.fr ──(Chrome visible)──> data/raw/*.json        (démo : synthetic.py ──> output/demo/raw/)
+      └─> pipeline.py + minutes.py ──> base SQLite
+      └─> checks.py  ──> rapport-qualite.md + page Données
+      └─> rules.py   ──> situations à regarder
+      └─> dashboard.py + templates/ ──> tableau de bord coachs + tableau de bord joueurs (HTML autonomes) + joueurs.csv
+```
+
+- **Minutes jouées** : chaque titulaire entre à la minute 0. Un remplacement fait sortir un joueur et en fait entrer un autre ; un carton rouge sort le joueur définitivement ; un carton blanc l'exclut 10 minutes. Un match dure 90 minutes, plus 30 en cas de prolongation. Le temps additionnel n'est pas compté : la FFF ne le publie pas. Les cas impossibles (sortie d'un joueur absent…) sont journalisés et contrôlés (K1).
+- **Contrôles** : une requête SQL par contrôle, qui renvoie les lignes en défaut (zéro ligne = succès), sur les 5 dimensions du cours (unicité, exactitude, complétude, fraîcheur, cohérence). Chaque défaut a une décision documentée : corrigé, exclu ou signalé. Le résultat est visible dans le terminal, dans `rapport-qualite.md` et dans la page *Données* de la version coachs, en langage courant.
+- **Statistiques** : calculées sur les matchs officiels (championnat et coupes). Les amicaux figurent dans les résultats, mais la FFF ne publie pas leurs feuilles : ils ne comptent pas dans le temps de jeu.
+- **Réglages** : tout ce qui est propre au club, à la saison ou au règlement se trouve dans `config/club.toml`, pas dans le code.
 
 ## Documentation
 
@@ -99,8 +140,8 @@ epreuves.fff.fr ──(Playwright, Chrome visible)──> data/raw/*.json  (mini
 |---|---|
 | [Fiche produit](docs/fiche-produit.md) | utilisateur, décision, promesse, sources, données personnelles (RGPD), risques |
 | [Dictionnaire de données](docs/dictionnaire-donnees.md) | chaque table et chaque colonne |
-| [Journal de méthode](docs/journal-methode.md) | décisions datées, usage de l'IA, ce que je referais |
 | [Règles métier](docs/regles-metier.md) | calcul des minutes, groupes bloqués, dernier match, suspensions, charge |
+| [Journal de méthode](docs/journal-methode.md) | décisions datées, usage de l'IA, ce que je referais |
 | [CHANGELOG](CHANGELOG.md) | versions |
 | [AGENTS.md](AGENTS.md) | consignes pour les assistants de code |
 
