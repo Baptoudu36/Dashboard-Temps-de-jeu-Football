@@ -33,9 +33,68 @@ def test_brules_respectent_le_seuil(con_propre, cfg):
 
 
 def test_regle_dernier_match_demo(con_propre, cfg):
-    # S1 joue le samedi 19/12, S2 le dimanche 20/12 : la règle s'applique à S2
+    # S1 joue le samedi 19/12, S2 le dimanche 20/12 : la règle s'applique à S2, mais avec
+    # les joueurs du match de S1 du 19/12, pas encore connus le lundi 14/12
     alertes = regle_dernier_match(con_propre, cfg, DATE_REFERENCE_DEMO)
-    assert any(a["equipe"] == "S2" and a["date"] == "2026-12-20" for a in alertes)
+    (s2,) = [a for a in alertes if a["equipe"] == "S2" and a["date"] == "2026-12-20"]
+    assert s2["en_attente"] == [{"equipe": "S1", "date": "2026-12-19"}]
+    assert not any(j["equipe"] == "S1" for j in s2["joueurs"])
+
+
+def _base_dernier_match(tmp_path, prochain_s1):
+    """J1 a joué en S2 (6/12) puis en S1 (13/12) ; S2 rejoue le 20/12, S1 le `prochain_s1`."""
+    import sqlite3
+
+    from tempsdejeu.pipeline import SCHEMA
+
+    con = sqlite3.connect(tmp_path / "d.sqlite")
+    con.row_factory = sqlite3.Row
+    con.executescript(SCHEMA)
+    matchs = [
+        (1, "2026-12-06", "S2", 2, 1, "joué"),
+        (2, "2026-12-13", "S1", 1, 1, "joué"),
+        (3, "2026-12-20", "S2", 2, 0, "à venir"),
+        (4, prochain_s1, "S1", 1, 0, "à venir"),
+    ]
+    for ma_no, d, eq, niv, joue, statut in matchs:
+        con.execute(
+            "INSERT INTO matchs (ma_no, date, heure, equipe, niveau, competition_type, adversaire, "
+            "statut, joue, duree, feuille) VALUES (?, ?, '15:00', ?, ?, 'Championnat', 'X', ?, ?, "
+            "90, ?)",
+            (ma_no, d, eq, niv, statut, joue, joue),
+        )
+    for ma_no in (1, 2):
+        con.execute(
+            "INSERT INTO participations VALUES (?, 'J1', 5, 'titulaire', 1, 90, NULL, NULL, "
+            "0, 0, 0, 0, '[]')",
+            (ma_no,),
+        )
+    return con
+
+
+def _s2(alertes):
+    return next((a for a in alertes if a["equipe"] == "S2"), None)
+
+
+def test_dernier_match_deja_joue_liste_les_joueurs(tmp_path, cfg):
+    # S1 ne rejoue que le 27/12 : son dernier match avant le 20/12 est celui du 13/12
+    a = _s2(regle_dernier_match(_base_dernier_match(tmp_path, "2026-12-27"), cfg, "2026-12-14"))
+    assert [j["joueur"] for j in a["joueurs"]] == ["J1"] and a["en_attente"] == []
+
+
+def test_dernier_match_a_venir_avant_le_match_inferieur(tmp_path, cfg):
+    # S1 joue le samedi 19/12 : ce sont ses joueurs du 19/12 qui ne pourront pas descendre
+    a = _s2(regle_dernier_match(_base_dernier_match(tmp_path, "2026-12-19"), cfg, "2026-12-14"))
+    assert a["joueurs"] == [] and a["en_attente"] == [{"equipe": "S1", "date": "2026-12-19"}]
+
+
+def test_dernier_match_sans_restriction_si_le_superieur_joue_le_meme_jour(tmp_path, cfg):
+    for jour in ("2026-12-20", "2026-12-21"):
+        (tmp_path / jour).mkdir()
+        assert (
+            _s2(regle_dernier_match(_base_dernier_match(tmp_path / jour, jour), cfg, "2026-12-14"))
+            is None
+        )
 
 
 def test_cartons_statuts(con_propre, cfg):

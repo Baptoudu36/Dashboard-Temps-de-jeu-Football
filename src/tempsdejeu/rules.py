@@ -84,9 +84,13 @@ def joueurs_brules(con: sqlite3.Connection, cfg: Config, ref: str) -> list[dict]
 def regle_dernier_match(con: sqlite3.Connection, cfg: Config, ref: str) -> list[dict]:
     """Entré en jeu lors du dernier match de championnat d'une équipe supérieure.
 
-    Pour chaque équipe inférieure, liste les joueurs qui ne peuvent pas la rejoindre pour
-    son prochain match si l'équipe supérieure ne joue pas le même jour ou le lendemain.
-    On ne retient que les joueurs ayant déjà joué cette saison au niveau de l'équipe inférieure.
+    Pour le prochain match de chaque équipe inférieure : si l'équipe supérieure ne joue pas
+    de match officiel le même jour ou le lendemain, les joueurs entrés en jeu lors de son
+    **dernier match de championnat avant cette date** ne peuvent pas descendre.
+    - Si ce dernier match est déjà joué : on liste les joueurs (seulement ceux qui ont déjà joué
+      cette saison au niveau de l'équipe inférieure ou plus bas).
+    - S'il reste à jouer (ex. : R2 le samedi, R3 le dimanche) : les joueurs ne sont pas encore
+      connus ; on l'indique (`en_attente`) au lieu de lister ceux du match précédent.
     """
     if not cfg.regles.brule_regle_dernier_match:
         return []
@@ -101,7 +105,25 @@ def regle_dernier_match(con: sqlite3.Connection, cfg: Config, ref: str) -> list[
             continue
         j_inf = _d(prochain["date"])
         bloques: dict[str, dict] = {}
+        en_attente: list[dict] = []
         for sup in [e for e in cfg.equipes if e.niveau < inf.niveau]:
+            joue_aussi = con.execute(
+                """SELECT 1 FROM matchs WHERE equipe = ?
+                   AND competition_type IN ('Championnat', 'Coupe') AND date BETWEEN ? AND ?
+                   LIMIT 1""",
+                (sup.code, j_inf.isoformat(), (j_inf + timedelta(1)).isoformat()),
+            ).fetchone()
+            if joue_aussi:
+                continue  # l'équipe supérieure joue le même jour ou le lendemain
+            intercale = con.execute(
+                """SELECT date FROM matchs WHERE equipe = ? AND joue = 0
+                   AND competition_type = 'Championnat' AND date >= ? AND date < ?
+                   ORDER BY date DESC LIMIT 1""",
+                (sup.code, ref, j_inf.isoformat()),
+            ).fetchone()
+            if intercale:
+                en_attente.append({"equipe": sup.code, "date": intercale["date"]})
+                continue
             dernier = con.execute(
                 """SELECT ma_no, date FROM matchs WHERE equipe = ? AND joue = 1 AND feuille = 1
                    AND competition_type = 'Championnat' AND date <= ? ORDER BY date DESC LIMIT 1""",
@@ -109,14 +131,6 @@ def regle_dernier_match(con: sqlite3.Connection, cfg: Config, ref: str) -> list[
             ).fetchone()
             if not dernier:
                 continue
-            prochain_sup = con.execute(
-                """SELECT date FROM matchs WHERE equipe = ? AND joue = 0
-                   AND competition_type IN ('Championnat', 'Coupe') AND date >= ?
-                   ORDER BY date LIMIT 1""",
-                (sup.code, ref),
-            ).fetchone()
-            if prochain_sup and timedelta(0) <= _d(prochain_sup["date"]) - j_inf <= timedelta(1):
-                continue  # l'équipe supérieure joue le même jour ou le lendemain
             joueurs = con.execute(
                 """SELECT p.joueur_id FROM participations p WHERE p.ma_no = ? AND p.participe = 1
                    AND EXISTS (SELECT 1 FROM participations q JOIN matchs m USING (ma_no)
@@ -126,13 +140,14 @@ def regle_dernier_match(con: sqlite3.Connection, cfg: Config, ref: str) -> list[
             ).fetchall()
             for j in joueurs:
                 bloques.setdefault(j["joueur_id"], {"equipe": sup.code, "date": dernier["date"]})
-        if bloques:
+        if bloques or en_attente:
             alertes.append(
                 {
                     "equipe": inf.code,
                     "date": prochain["date"],
                     "adversaire": prochain["adversaire"],
                     "joueurs": [{"joueur": j, **r} for j, r in sorted(bloques.items())],
+                    "en_attente": en_attente,
                 }
             )
     return alertes

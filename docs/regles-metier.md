@@ -39,7 +39,11 @@ Un joueur qui a disputé **plus de 10 matchs de championnat** avec une ou plusie
 
 Un joueur entré en jeu lors du **dernier match de championnat** d'une équipe supérieure ne peut pas jouer avec une équipe inférieure, sauf si l'équipe supérieure joue le même jour ou le lendemain.
 
-Le tableau de bord liste, pour le **prochain match** de chaque groupe inférieur (date et adversaire), les joueurs concernés : « Ne peuvent pas descendre au prochain match ». Seuls sont retenus ceux qui ont déjà joué à ce niveau ou plus bas cette saison.
+Le tableau de bord traite le **prochain match** de chaque groupe inférieur (date et adversaire), rubrique « Ne peuvent pas descendre au prochain match » :
+
+- si l'équipe supérieure joue un match officiel le même jour ou le lendemain, rien n'est signalé ;
+- si son dernier match de championnat avant cette date est **déjà joué**, les joueurs entrés en jeu sont listés (seulement ceux qui ont déjà joué à ce niveau ou plus bas cette saison) ;
+- s'il est **encore à jouer** (cas courant : R2 le samedi, R3 le dimanche), les joueurs ne sont pas encore connus : le tableau affiche « les joueurs qui joueront avec le groupe R2 le sam. 19 déc. » au lieu de lister, à tort, ceux du match précédent. Ce cas a été corrigé le 16/12/2026 après la revue complète du projet.
 
 ## 4. Cartons et suspensions (barème disciplinaire usuel, indicatif)
 

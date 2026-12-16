@@ -45,8 +45,12 @@ function situations() {
     else
       L.push({ji: c.joueur, type: "carton", niv: "warn", titre: "1 carton de la suspension", detail: `${c.avertissements} avertissements sur ses ${c.fenetre} derniers matchs`});
   }
-  for (const a of A.dernier_match || []) for (const x of a.joueurs)
-    L.push({ji: x.joueur, type: "dernier", niv: "crit", eq: a.equipe, date: a.date, adv: a.adversaire, titre: `Ne peut pas jouer en ${court(a.equipe)} le ${fdate(a.date)}`, detail: `a joué le dernier match de ${court(x.equipe)} (${fcourt(x.date)})`});
+  for (const a of A.dernier_match || []) {
+    for (const x of a.joueurs)
+      L.push({ji: x.joueur, type: "dernier", niv: "crit", eq: a.equipe, date: a.date, adv: a.adversaire, titre: `Ne peut pas jouer en ${court(a.equipe)} le ${fdate(a.date)}`, detail: `a joué le dernier match de ${court(x.equipe)} (${fcourt(x.date)})`});
+    for (const x of a.en_attente || [])  // match du groupe supérieur pas encore joué : joueurs inconnus
+      L.push({ji: null, type: "dernier", niv: "crit", eq: a.equipe, date: a.date, adv: a.adversaire, attente: x});
+  }
   for (const b of A.brules || []) for (const d of b.details) {
     if (d.statut === "bloqué")
       L.push({ji: b.joueur, type: "bloque", niv: "crit", eq: d.equipe, titre: `Ne peut plus jouer en ${court(d.equipe)}`, detail: `${d.matchs_sup} matchs de championnat joués au-dessus (${b.seuil} autorisés)`});
@@ -83,14 +87,15 @@ function blocVigilance(liste, avecGroupe) {
   return `<div class="panel pad watch">${TYPES.map(([t, lab, expl]) => {
     const xs = liste.filter(s => s.type === t);
     if (!xs.length) return "";
+    const nb = xs.filter(s => s.ji != null).length;
     const puce = (s, g) => `<span class="chip" data-j="${s.ji}" data-tip="${esc(s.titre + " · " + s.detail)}">${esc(J[s.ji])}${g && s.eq ? " " + grp(s.eq) : ""}</span>`;
     let items;
     if (t === "dernier") {
       const parG = {};
       for (const s of xs) (parG[s.eq] = parG[s.eq] || []).push(s);
-      items = EQ.filter(e => parG[e.code]).map(e => { const x = parG[e.code][0]; return `<div style="margin-bottom:6px"><span class="small"><b>${avecGroupe ? grp(e.code) + " " : ""}${fdate(x.date)}</b> · ${esc(x.adv)} :</span> ${parG[e.code].map(s => puce(s, false)).join("")}</div>`; }).join("");
+      items = EQ.filter(e => parG[e.code]).map(e => { const x = parG[e.code][0], noms = parG[e.code].filter(s => s.ji != null), att = parG[e.code].filter(s => s.attente); return `<div style="margin-bottom:6px"><span class="small"><b>${avecGroupe ? grp(e.code) + " " : ""}${fdate(x.date)}</b> · ${esc(x.adv)} :</span> ${noms.map(s => puce(s, false)).join("")}${att.map(s => `<span class="small">${noms.length ? "et " : ""}les joueurs qui joueront avec le groupe ${grp(s.attente.equipe)} le ${fdate(s.attente.date)}</span>`).join(" ; ")}</div>`; }).join("");
     } else items = xs.map(s => puce(s, avecGroupe)).join("");
-    return `<div class="row"><div class="lab"><span class="pill ${PILL[xs[0].niv]}">${xs.length}</span> ${lab}<small>${expl}</small></div><div>${items}</div></div>`;
+    return `<div class="row"><div class="lab"><span class="pill ${PILL[xs[0].niv]}">${nb || "!"}</span> ${lab}<small>${expl}</small></div><div>${items}</div></div>`;
   }).join("")}</div>`;
 }
 
