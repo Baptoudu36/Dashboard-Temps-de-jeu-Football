@@ -17,13 +17,18 @@ Revue complète du projet avant la restitution (voir le journal de méthode, 16/
 - « il y a -322 j » pour un match daté dans le futur (défaut K4) ; une date hors saison s'affiche avec son année.
 - Badge « DÉMO » et date des données masqués sur téléphone.
 
+### Documentation
+- README relu contre le guide du cours : tableau « où trouver chaque attendu », badges CI et démo, version, limites et commande pour revenir à la version livrée.
+- Fiche produit : version livrée, fraîcheur, source des règlements, information des joueurs signalée comme non faite.
+- Dictionnaire de données aligné sur le modèle du cours (export `joueurs.csv` complet, configuration locale).
+
 ## [1.1.0] · 2026-12-16
 
 Retours de l'utilisateur après la première version (voir le journal de méthode, 16/12/2026).
 
 ### Ajouté
 - **Version joueurs** (`joueurs.html` / `dashboard-joueurs.html`) : « Mes stats », les groupes (résultats, buteurs, les plus présents), le club. Sans alertes de coach ni contrôles qualité ; le statut de suspension du joueur reste visible.
-- Écusson officiel du club (plateforme FFF « Épreuves »), intégré dans les pages.
+- Écusson officiel du club (plateforme FFF « Épreuves »), intégré dans les pages (retiré du dépôt en 1.2.0).
 - Suspension après 3 avertissements dans une fenêtre de 10 matchs officiels (compteur remis à zéro après chaque déclenchement), ou après un carton rouge.
 - Explication en langage courant de chaque contrôle qualité (ce qui manque, ce que ça change).
 

@@ -1,17 +1,31 @@
-# Temps de jeu · Club de Football
+# Temps de jeu · club de football amateur
+
+[![CI](https://github.com/Baptoudu36/Dashboard-Temps-de-Jeu-Football/actions/workflows/ci.yml/badge.svg)](https://github.com/Baptoudu36/Dashboard-Temps-de-Jeu-Football/actions/workflows/ci.yml) [![Démo en ligne](https://github.com/Baptoudu36/Dashboard-Temps-de-Jeu-Football/actions/workflows/pages.yml/badge.svg)](https://baptoudu36.github.io/Dashboard-Temps-de-Jeu-Football/)
 
 Tableaux de bord du **temps de jeu de quatre groupes seniors masculins d'un club de football** : Groupe R2, Groupe R3, Groupe D1 et Groupe D3. Ils sont construits automatiquement à partir des feuilles de match publiées par la FFF.
 
 **Dépôt anonymisé.** Le produit sert un vrai club amateur, mais aucun club réel n'est nommé ici. La démo met en scène un club fictif, le **« FC STAPS »**, avec des joueurs, des adversaires et des résultats inventés. L'identité du vrai club (nom, numéros FFF, écusson) reste sur l'ordinateur du club, dans `config/local.toml`, qui n'est jamais versionné.
 
-Projet réalisé pour le cours *Démarche qualité* (M2, Simon Bastide), en suivant le [guide du cours](https://simide.github.io/quality-approach-guide/fr/).
+Projet individuel de Baptiste Augros pour le cours *Démarche qualité* (M2, Simon Bastide), en suivant le [guide du cours](https://simide.github.io/quality-approach-guide/fr/).
 
 | | |
 |---|---|
 | **Pour qui** | les coachs des 4 groupes seniors et le responsable sportif ; les joueurs, avec une version qui leur est propre |
 | **Décision aidée** | composer les équipes du week-end : qui peut jouer où, qui manque de temps de jeu, qui est suspendu ou risque de l'être |
 | **Fraîcheur** | mise à jour automatique chaque lundi à 8 h 30, ou à la demande |
-| **Version livrée** | 1.2.0 (voir [CHANGELOG](CHANGELOG.md)) |
+| **Version livrée** | 1.2.0, étiquette git `v1.2.0` ([release](https://github.com/Baptoudu36/Dashboard-Temps-de-Jeu-Football/releases/tag/v1.2.0), [CHANGELOG](CHANGELOG.md)) |
+| **Limites** | minutes sans temps additionnel, règles de participation et de suspension indicatives, collecte dépendante du site de la FFF : voir [Limites](#limites-et-avertissements) |
+
+## Où trouver chaque attendu du cours
+
+| Attendu (guide du cours) | Où le trouver |
+|---|---|
+| Un utilisateur et une promesse (cadrage) | [fiche produit](docs/fiche-produit.md) : utilisateur, décision, promesse, ce qui n'est pas garanti |
+| Un produit utilisable | les deux tableaux de bord HTML ([démo en ligne](https://baptoudu36.github.io/Dashboard-Temps-de-Jeu-Football/)), `joueurs.csv`, la base SQLite |
+| Qualité des données | 15 contrôles en SQL ([`checks.py`](src/tempsdejeu/checks.py)) sur les 5 dimensions, chacun avec sa décision (corrigé, exclu, signalé) ; résultat dans le terminal, `rapport-qualite.md` et la page *Données* ; défauts réels examinés dans le [journal](docs/journal-methode.md#données-réelles--premier-passage-13122026) ; origine dans le tableau des [sources](docs/fiche-produit.md#sources) ; colonnes dans le [dictionnaire](docs/dictionnaire-donnees.md) |
+| Qualité du travail | relance en une commande (ci-dessous), dépendances figées (`uv.lock`), graine fixe, 61 tests, [CI](.github/workflows/ci.yml) sur Linux, Windows et macOS, version étiquetée `v1.2.0` |
+| Recul sur la méthode | [journal de méthode](docs/journal-methode.md) : décisions datées, usage de l'IA (gardé, rejeté, corrigé), échecs analysés, ce que je referais |
+| Ni donnée personnelle ni secret | données réelles hors du dépôt (`.gitignore`), club anonymisé, vérification de tout l'historique par [`verifier-confidentialite.py`](scripts/verifier-confidentialite.py) ; six questions RGPD dans la [fiche produit](docs/fiche-produit.md#données-personnelles-rgpd) |
 
 ## Les deux tableaux de bord
 
@@ -52,10 +66,12 @@ uv run tempsdejeu demo
 
 Résultat attendu :
 
-- le terminal affiche le rapport des 15 contrôles qualité : chaque contrôle trouve le défaut injecté exprès pour lui (14 points à connaître, 1 contrôle sans défaut injecté : la fraîcheur) ;
+- le terminal affiche le rapport des 15 contrôles qualité. Il annonce « 1 contrôle réussi sur 15 », et c'est voulu : la démo injecte un défaut pour chacun des 14 autres contrôles, et chacun trouve exactement le sien. Seul F1 (fraîcheur) n'a pas de défaut injecté ;
 - le dossier `output/demo/` contient `index.html` (version coachs), `joueurs.html` (version joueurs), `rapport-qualite.md`, `joueurs.csv` (ouvrable dans Excel) et `demo.sqlite`. Ouvrez les deux fichiers HTML dans un navigateur.
 
 La saison fictive est générée avec une graine fixe : deux exécutions donnent exactement les mêmes fichiers. Chaque groupe a sa poule de 12 équipes imaginaires et un calendrier aller-retour de 22 journées.
+
+Pour retrouver exactement la version livrée, faites `git switch --detach v1.2.0` avant `uv sync --locked`.
 
 | Commande | Effet |
 |---|---|
@@ -111,10 +127,10 @@ uv run python scripts/verifier-confidentialite.py --historique
 │   ├── club.toml                 groupes (nom, niveau, couleur), seuils des règles, club fictif de la démo
 │   └── local.example.toml        modèle de config/local.toml : identité du vrai club, dossier partagé
 ├── assets/logo-club.png          écusson dessiné du club fictif « FC STAPS »
-├── tests/                        54 tests pytest
+├── tests/                        61 tests pytest
 ├── scripts/
 │   ├── planifier-lundi.sh        mise à jour automatique du lundi (launchd, macOS)
-│   └── verifier-confidentialite.py   aucun vrai joueur dans le dépôt, la démo ni l'historique
+│   └── verifier-confidentialite.py   ni vrai joueur ni vrai club dans le dépôt, la démo ou l'historique
 ├── docs/                         fiche produit, dictionnaire de données, règles métier, journal de méthode, notes de version, aperçus
 ├── .github/workflows/            ci.yml (tests et contrôles sur Linux, Windows, macOS) ; pages.yml (démo en ligne)
 ├── pyproject.toml, uv.lock       dépendances, versions exactes figées
