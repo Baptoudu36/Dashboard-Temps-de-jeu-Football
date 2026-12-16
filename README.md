@@ -70,8 +70,10 @@ Une notification macOS indique ensuite le résultat de chaque mise à jour. Pour
 Les données réelles restent **sur l'ordinateur** : `data/` (feuilles brutes, sel de pseudonymisation) et `output/` sont exclus de git. Avant chaque commit ou publication, la commande suivante vérifie qu'aucun nom de vrai joueur n'apparaît dans les fichiers versionnés ni dans la démo :
 
 ```bash
-uv run python scripts/verifier-confidentialite.py
+uv run python scripts/verifier-confidentialite.py --historique
 ```
+
+L'option `--historique` parcourt aussi tous les commits passés : le dépôt doit être propre dans son historique, pas seulement dans sa dernière version.
 
 ## Comment c'est fait
 

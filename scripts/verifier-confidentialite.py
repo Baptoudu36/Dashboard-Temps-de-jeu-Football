@@ -6,7 +6,12 @@ Compare les noms des joueurs du club présents dans data/raw (local, jamais vers
 Échec (code 1) si un nom affiché « Prénom N. » réel y figure. Les prénoms seuls sont listés
 pour information, masqués (ex. « b*** »), car un prénom courant peut coïncider par hasard.
 
-Usage : uv run python scripts/verifier-confidentialite.py
+Avec --historique, parcourt en plus **tous les commits** (indispensable du cours : rien dans
+le dépôt ni dans son historique) : échec si un « Prénom N. » ou un « prénom nom » réel figure
+dans un fichier d'un commit, ou si un fichier de data/, output/ ou config/local.toml a été commité.
+Rien n'est affiché en clair : seulement des comptes et des initiales masquées.
+
+Usage : uv run python scripts/verifier-confidentialite.py [--historique]
 """
 
 from __future__ import annotations
@@ -23,13 +28,50 @@ from tempsdejeu.pipeline import nom_affiche  # noqa: E402
 
 
 def joueurs_reels() -> tuple[set[str], set[str]]:
-    prenoms, affiches = set(), set()
+    prenoms, affiches, _ = joueurs_reels_complets()
+    return prenoms, affiches
+
+
+def joueurs_reels_complets() -> tuple[set[str], set[str], set[str]]:
+    prenoms, affiches, complets = set(), set(), set()
     for f in (RACINE / "data" / "raw" / "matchs").glob("*.json"):
         d = json.loads(f.read_text(encoding="utf-8"))
         for c in d.get(d.get("coteClub", ""), {}).get("composition") or []:
             prenoms.add(c["prenom"].strip().lower())
             affiches.add(nom_affiche(c["prenom"], c["nom"]).lower())
-    return prenoms, affiches
+            complets.add(f"{c['prenom'].strip()} {c['nom'].strip()}".lower())
+    return prenoms, affiches, complets
+
+
+def git(*args: str) -> bytes:
+    return subprocess.run(["git", *args], cwd=RACINE, capture_output=True, check=True).stdout
+
+
+def verifier_historique(affiches: set[str], complets: set[str]) -> int:
+    """Compte les problèmes dans tous les commits de toutes les branches et étiquettes."""
+    problemes = 0
+    chemins = {c for c in git("log", "--all", "--name-only", "--format=").decode().splitlines()}
+    for c in sorted(chemins):
+        if c.startswith(("data/", "output/")) or c in {"config/local.toml", ".env"}:
+            print(f"  ÉCHEC : fichier local commité dans l'historique : {c}")
+            problemes += 1
+    objets = [
+        ligne.split(maxsplit=1)
+        for ligne in git("rev-list", "--all", "--objects").decode().splitlines()
+    ]
+    blobs = [o for o in objets if len(o) == 2]
+    for sha, chemin in blobs:
+        if git("cat-file", "-t", sha).strip() != b"blob":
+            continue
+        texte = git("cat-file", "-p", sha).decode("utf-8", errors="ignore").lower()
+        trouves = [n for n in affiches | complets if n in texte]
+        if trouves:
+            print(
+                f"  ÉCHEC : {len(trouves)} nom(s) réel(s) dans une version de {chemin} ({sha[:8]})"
+            )
+            problemes += 1
+    print(f"Historique : {len(chemins)} fichiers et {len(blobs)} versions de fichiers parcourus.")
+    return problemes
 
 
 def fichiers_publiables() -> list[Path]:
@@ -47,7 +89,7 @@ def fichiers_publiables() -> list[Path]:
 
 
 def main() -> int:
-    prenoms, affiches = joueurs_reels()
+    prenoms, affiches, complets = joueurs_reels_complets()
     if not affiches:
         print("Aucune donnée réelle dans data/raw : rien à comparer.")
         return 0
@@ -65,6 +107,14 @@ def main() -> int:
     for rel, n in sorted(set(graves)):
         print(f"  ÉCHEC : nom réel {n[:1]}*** dans {rel}")
     print("OK : aucun nom réel." if not graves else f"{len(graves)} nom(s) réel(s) trouvé(s).")
+    if "--historique" in sys.argv[1:]:
+        problemes = verifier_historique(affiches, complets)
+        print(
+            "OK : historique propre."
+            if not problemes
+            else f"{problemes} problème(s) dans l'historique."
+        )
+        return 1 if graves or problemes else 0
     return 1 if graves else 0
 
 

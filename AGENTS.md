@@ -19,6 +19,7 @@ Projet : tableau de bord du temps de jeu des seniors du FC STAPS. Python 3.12, u
 6. **Reproductibilité.** La démo est déterministe (graine 42, dates fixes) : `test_demo_de_bout_en_bout_et_reproductible` doit rester vert.
 7. Documentation et messages en français. Les décisions notables vont dans `docs/journal-methode.md`.
 8. **Version joueurs.** N'y ajouter aucune alerte de coach ni aucune donnée qualité : `payload_joueurs` retire ces informations, et `test_version_joueurs_sans_informations_reservees_aux_coachs` le vérifie.
+9. **Pas de données réelles dans la conversation.** Ne jamais ouvrir, afficher ni capturer `data/`, `output/dashboard-*.html`, `output/joueurs.csv` ou la base réelle. Vérifier l'interface sur `output/demo/`. Sur les données réelles, n'utiliser que des scripts qui affichent des comptes.
 
 ## Carte du code
 

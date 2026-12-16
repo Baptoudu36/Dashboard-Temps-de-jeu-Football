@@ -31,7 +31,7 @@
 
 ## Sources
 
-| Source | Adresse | Licence | Date |
+| Source | Adresse | Licence | Date de récupération |
 |---|---|---|---|
 | Calendrier et résultats des 4 équipes (FFF, plateforme « Épreuves ») | `https://epreuves.fff.fr/competition/club/000000-fc-staps/equipe/{id}/resultat-calendrier` | Contenus FFF : réutilisation soumise à autorisation (conditions générales d'utilisation du site) | collecte hebdomadaire ; date exacte dans `data/raw/collecte.json` et en en-tête du tableau de bord |
 | Feuilles de match (compositions, remplacements, buts, cartons) | `https://epreuves.fff.fr/competition/match/{maNo}-…` (données embarquées dans la page) | idem | idem ; chaque feuille garde son adresse et sa date de collecte |
@@ -49,16 +49,16 @@ Pour un usage durable au-delà du cours, il faudrait demander l'accord du Distri
 
 ## Données personnelles (RGPD)
 
-Les feuilles de match contiennent des données personnelles (prénom, nom, numéro de licence implicite) : le RGPD s'applique. **Pseudonymiser n'est pas anonymiser** : la version coachs reste un traitement de données personnelles.
+**Données personnelles : oui.** Les feuilles de match contiennent des données personnelles (prénom, nom, numéro de licence implicite) : le RGPD s'applique. **Pseudonymiser n'est pas anonymiser** : la version coachs reste un traitement de données personnelles.
 
 | Question | Réponse |
 |---|---|
 | **Finalité** | Aider les coachs du club à gérer le temps de jeu et les contraintes réglementaires de leurs propres joueurs. Aucune autre finalité : pas d'évaluation individuelle ni de diffusion publique. |
 | **Base légale** | Intérêt légitime du club (organisation sportive de ses équipes), sur des données déjà publiées par la FFF pour ces mêmes rencontres. Les joueurs seront informés en début de saison et pourront s'opposer au traitement. |
 | **Minimisation** | Pour les joueurs du club : prénom et initiale du nom (« Prénom N. »), jamais le nom complet. L'identifiant FFF est remplacé par un pseudonyme (`J` + 10 caractères d'un SHA-256 salé, avec un sel secret local). Ni date de naissance, ni licence, ni coordonnées. L'identité des joueurs adverses, les officiels, les dirigeants et le stade sont supprimés **dès la collecte** et ne sont jamais écrits sur le disque. |
-| **Accès** | Version coachs : le responsable du projet et les 4 coachs, via `temps-de-jeu-coachs.html` dans un dossier partagé privé. Version joueurs : les joueurs des 4 groupes, via `temps-de-jeu-joueurs.html` partagé séparément ; chaque joueur y voit aussi les matchs, buts et minutes des autres (comme sur les feuilles publiques de la FFF ; choix validé le 16/12/2026), mais ni les alertes, ni les remarques de temps de jeu. Le dépôt GitHub public ne contient que du code et une saison fictive. |
+| **Accès** | Version coachs : le responsable du projet et les 4 coachs, via `temps-de-jeu-coachs.html` dans un dossier partagé privé. Version joueurs : les joueurs des 4 groupes, via `temps-de-jeu-joueurs.html` partagé séparément ; chaque joueur y voit aussi les matchs, buts et minutes des autres (comme sur les feuilles publiques de la FFF ; choix validé le 16/12/2026), mais ni les alertes, ni les remarques de temps de jeu. Le dépôt GitHub public ne contient que du code et une saison fictive. **Modèle d'IA :** le développement se fait sur la saison fictive, et les données réelles ne sont vérifiées que par des scripts qui n'affichent que des comptes. Un écart a eu lieu le 16/12/2026 : l'assistant de code a vu des captures de la version réelle (noms « Prénom N. », statistiques). Voir le journal de méthode. |
 | **Durée** | La saison en cours. En juillet, le dossier `data/` de la saison précédente est supprimé, sel compris. Sans le sel, les pseudonymes ne peuvent plus être reliés aux joueurs. |
-| **Hébergement** | Sur l'ordinateur du responsable (dossiers `data/` et `output/`, exclus de git par `.gitignore`), puis dans le dossier partagé choisi par le club. Aucun service tiers, aucun serveur. |
+| **Hébergement** | Sur l'ordinateur du responsable, en France (dossiers `data/` et `output/`, exclus de git par `.gitignore`), puis dans le dossier partagé choisi par le club. Le pays d'hébergement de ce dossier dépend du service choisi : préférer un service qui stocke les fichiers dans l'Union européenne. Aucun serveur propre au projet. |
 
 Garde-fous techniques :
 
@@ -81,6 +81,6 @@ Risque secondaire : un changement du site de la FFF qui casse la collecte. Parad
 
 ## Trois premières tâches
 
-1. Calculer les minutes jouées de façon fiable à partir des événements d'une feuille (remplacements, retours, cartons rouges et blancs), avec des tests sur les cas limites.
-2. Collecter automatiquement calendrier et feuilles des 4 équipes, minimiser les données à la source, et poser les contrôles qualité SQL avec une saison fictive qui injecte un défaut par contrôle.
-3. Construire le tableau de bord pour les coachs (page club, une page par groupe, page Données) et la version joueurs, puis planifier la mise à jour du lundi.
+1. *(Baptiste)* Calculer les minutes jouées de façon fiable à partir des événements d'une feuille (remplacements, retours, cartons rouges et blancs), avec des tests sur les cas limites.
+2. *(Baptiste)* Collecter automatiquement calendrier et feuilles des 4 équipes, minimiser les données à la source, et poser les contrôles qualité SQL avec une saison fictive qui injecte un défaut par contrôle.
+3. *(Baptiste)* Construire le tableau de bord pour les coachs (page club, une page par groupe, page Données) et la version joueurs, puis planifier la mise à jour du lundi.

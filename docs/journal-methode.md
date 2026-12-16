@@ -2,7 +2,7 @@
 
 ## Décisions
 
-| Date | Décision | Pourquoi | Qui |
+| Date | Décision ou événement | Pourquoi | Qui |
 |---|---|---|---|
 | 13/12/2026 | Produit : tableau de bord du temps de jeu pour les coachs des 4 équipes seniors masculines (S1 R2, S2 R3, S3 D1, S4 D3) | C'est un club amateur que je connais de l'intérieur. Les coachs suivent aujourd'hui le temps de jeu « de tête ». La circulation des joueurs entre 4 équipes rend les règles des brûlés difficiles à suivre. | Baptiste |
 | 13/12/2026 | Collecte 100 % automatique sur epreuves.fff.fr, sans fichier à télécharger | Exigence du commanditaire (moi, au nom des coachs) : aucune saisie ni manipulation de fichiers chaque semaine | Baptiste |
@@ -30,6 +30,11 @@
 | 16/12/2026 | Chaque contrôle qualité expliqué en langage courant (« ce qui manque », « ce que ça change ») dans l'onglet Données | L'onglet Qualité, avec ses codes et ses dimensions, n'était pas compréhensible par un coach. Les codes restent dans `rapport-qualite.md` pour le correcteur. | Baptiste |
 | 16/12/2026 | Écusson officiel du club, copié depuis l'image affichée par la plateforme FFF, au lieu du logo redessiné | Le logo synthétique ne ressemblait pas à celui du club. Image intégrée dans la page (pas d'appel réseau). | Baptiste |
 | 16/12/2026 | Deuxième tableau de bord, pour les joueurs : « Mes stats », les groupes, le club | Demande du commanditaire. Organisation différente : le joueur cherche **sa** saison d'abord. Sans les alertes de coach (peu de temps de jeu, règles de participation) ni la qualité des données, pour ne pas exposer de jugement sur un joueur aux autres. | Baptiste |
+| 16/12/2026 | **Événement :** pendant la vérification à l'écran de la nouvelle interface, l'assistant de code a reçu des captures de la version **réelle** (noms au format « Prénom N. », minutes, buts, cartons) | Écart avec la règle du cours : aucune donnée personnelle ne doit être envoyée à un modèle. Les noms étaient pseudonymisés, mais pseudonymiser n'est pas anonymiser. | Constaté par Baptiste et l'assistant lors de la relecture des exigences |
+| 16/12/2026 | Désormais, les vérifications visuelles se font **sur la démo uniquement** ; les données réelles ne sont contrôlées que par des scripts qui n'affichent que des comptes (`verifier-confidentialite.py`, contrôles) ; règle ajoutée à `AGENTS.md` | Corriger l'écart à la source plutôt que compter sur la vigilance | Baptiste |
+| 16/12/2026 | Vérification de tout l'historique git (tous les commits) contre la liste des vrais joueurs : aucun « Prénom N. » réel, aucun nom complet, aucun fichier de `data/` ou `output/` jamais commité. Seule correspondance : un nom de club adverse fictif de la démo qui est aussi un nom commun, sans lien avec la personne | Indispensable n° 4 du cours : rien dans le dépôt **ni dans son historique**. Option `--historique` ajoutée au script pour refaire ce contrôle avant chaque publication. | Baptiste |
+| 16/12/2026 | Travail seul : pas de relecture par un autre membre ni de pull requests jusqu'ici ; commits directs sur `main`, un par étape, avec un message qui dit ce qui change | La fiche « Collaborer sur GitHub » suppose un groupe. Une relecture croisée est impossible ; la CI et les tests jouent le rôle de garde-fou. | Baptiste |
+| 16/12/2026 | Version en cours : **1.1.0** (`pyproject.toml`, fiche produit, `CHANGELOG.md`). Elle sera marquée par une étiquette git et une release GitHub au moment de la publication ; notes de version prêtes dans `docs/notes-de-version.md` | Fiche « Publier une version » : le 20 janvier, l'enseignant et le groupe qui relance doivent regarder le même état du code | Baptiste |
 | 16/12/2026 | Dans la version joueurs, chacun voit aussi les matchs, buts et minutes des autres | Ces informations figurent déjà sur les feuilles de match publiques de la FFF ; les classements de buteurs et des plus présents font partie de la vie du groupe. Restent réservés aux coachs : peu de temps de jeu, charge, règles de participation. Pas de classement des cartons. | Baptiste |
 
 ## Usage de l'IA (Claude, assistant de code)
