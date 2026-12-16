@@ -7,6 +7,7 @@
 | **Décision aidée** | Composer le groupe du week-end, en sachant : qui a peu joué et doit retrouver du temps de jeu ; qui ne peut plus descendre dans un groupe inférieur (seuil de matchs au-dessus, règle du dernier match) ; qui est suspendu ou à 1 carton de la suspension ; qui enchaîne trop de matchs. Pour les joueurs : suivre sa propre saison et celle de son groupe. |
 | **Responsable** | Baptiste Augros (seul sur le projet) |
 | **Version** | 1.1.0, saison 2026-2027 |
+| **Adresse** | Dépôt : https://github.com/Baptoudu36/Dashboard-Temps-de-Jeu-Football · démo fictive : https://baptoudu36.github.io/Dashboard-Temps-de-Jeu-Football/ · version réelle : fichiers `temps-de-jeu-coachs.html` et `temps-de-jeu-joueurs.html` du dossier partagé du club |
 
 ## Promesse
 

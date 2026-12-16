@@ -18,17 +18,19 @@ Projet réalisé pour le cours *Démarche qualité* (M2, Simon Bastide), en suiv
 | **Pour qui** | les coachs des 4 groupes seniors et le responsable sportif ; les joueurs (version joueurs) |
 | **Décision aidée** | composer les équipes du week-end : qui peut jouer où, qui manque de temps de jeu, qui risque une suspension |
 | **Fraîcheur** | mise à jour automatique chaque lundi à 8 h 30, ou à la demande |
-| **Démo en ligne** | publiée par GitHub Pages à partir d'une saison **fictive** (voir plus bas) |
+| **Démo en ligne** | [version coachs](https://baptoudu36.github.io/Dashboard-Temps-de-Jeu-Football/) · [version joueurs](https://baptoudu36.github.io/Dashboard-Temps-de-Jeu-Football/joueurs.html) · [rapport qualité](https://baptoudu36.github.io/Dashboard-Temps-de-Jeu-Football/rapport-qualite.md), à partir d'une saison **fictive** (voir plus bas) |
 
 ![Version coachs : page du Groupe D1 (données fictives)](docs/apercu.png)
 
 ![Version joueurs : « Mes stats » (données fictives)](docs/apercu-joueurs.png)
 
-## Lancer la démonstration (2 commandes, aucune donnée personnelle)
+## Lancer la démonstration (aucune donnée personnelle)
 
-Prérequis : [uv](https://docs.astral.sh/uv/getting-started/installation/), qui installe lui-même Python 3.12.
+Prérequis : [git](https://git-scm.com/downloads) et [uv](https://docs.astral.sh/uv/getting-started/installation/), qui installe lui-même Python 3.12.
 
 ```bash
+git clone https://github.com/Baptoudu36/Dashboard-Temps-de-Jeu-Football.git
+cd Dashboard-Temps-de-Jeu-Football
 uv sync --locked
 uv run tempsdejeu demo
 ```
